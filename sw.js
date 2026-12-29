@@ -1,5 +1,5 @@
 // Ranton app helper: lets Ranton be installed, opens instantly, and shows call alerts.
-const C='ranton-v1798399712';
+const C='ranton-v1798565951';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./icon.svg','./manifest.json'])).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
