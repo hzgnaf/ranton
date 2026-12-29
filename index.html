@@ -1421,23 +1421,57 @@ const ICE = {
     urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"]
   }]
 };
-let ringNode = null;
-function ringStart(_e206) {
-  if (ringStop(), "dnd" === ME.mode) return;
+let ringNode = null,
+  ringNow = null;
+// Browsers keep sound off until the page is tapped. This turns it on and plays a waiting ring.
+function wakeSound() {
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(), AC.resume && AC.resume();
-  } catch (_e207) {
-    return;
+    if (!AC || "closed" === AC.state) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if ("running" === AC.state) return soundHint();
+    const p = AC.resume();
+    p && p.then && p.then(() => {
+      soundHint(), ringNow && ringNow();
+    }).catch(() => {});
+  } catch (e) {}
+}
+["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(e => document.addEventListener(e, wakeSound, !0));
+document.addEventListener("visibilitychange", () => {
+  document.hidden || !AC || "running" === AC.state || wakeSound();
+});
+function soundHint() {
+  const box = $("incoming") || $("gincoming"),
+    ready = AC && "running" === AC.state,
+    why = "dnd" === ME.mode ? "🌙 Silent because you’re on Do Not Disturb" : ST.sound ? ready ? "" : "🔇 Tap here to hear the ringtone" : "🔕 Silent because your sounds are off";
+  let h = $("ringhint");
+  if (box) {
+    h || (h = document.createElement("p"), h.id = "ringhint", h.style.cssText = "margin-top:12px;font-weight:800", box.appendChild(h));
+    h.textContent = why;
   }
+  let c = $("soundchip");
+  const need = ST.started && !box && !ready && ST.sound && "dnd" !== ME.mode;
+  if (need && !c) c = document.createElement("button"), c.id = "soundchip", c.textContent = "🔇 Tap to turn on call sounds", c.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:70;background:#1a1a1a;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap", document.body.appendChild(c);
+  !need && c && c.remove();
+}
+{
+  // when Ranton opens already signed in, check if sound is still blocked
+  const t = setInterval(() => {
+    if (!ST.started) return;
+    clearInterval(t), wakeSound(), setTimeout(soundHint, 700);
+  }, 400);
+}
+function ringStart(_e206) {
+  ringStop();
+  if (_e206) wakeSound(), setTimeout(soundHint, 300);
+  if ("dnd" === ME.mode) return;
   const _t66 = _e206 ? PREF.ringIn || RING_IN_DEF : PREF.ringOut || RING_OUT_DEF,
     _n56 = RINGS[_t66] || RINGS[RING_IN_DEF],
     _o36 = () => {
       ST.sound && u_sa(_t66, _e206 ? 1 : .7);
     };
-  _o36(), ringNode = setInterval(_o36, _n56.every * (_e206 ? 1 : 1.6));
+  ringNow = _o36, _o36(), ringNode = setInterval(_o36, _n56.every * (_e206 ? 1 : 1.6));
 }
 function ringStop() {
-  clearInterval(ringNode), ringNode = null;
+  clearInterval(ringNode), ringNode = null, ringNow = null;
 }
 async function getMedia(_e208) {
   try {
@@ -5226,7 +5260,15 @@ const RINGS = {
 let u_ia = null;
 function u_sa(_e825, _t292) {
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(), AC.resume && AC.resume();
+    if (!AC || "closed" === AC.state) AC = new (window.AudioContext || window.webkitAudioContext)();
+    // still blocked: ask again, and don't pile up notes that would all play at once later
+    if ("running" !== AC.state) {
+      const ringing = ringNow;
+      AC.resume().then(() => {
+        ringing ? ringing === ringNow && ringNow() : u_sa(_e825, _t292);
+      }).catch(() => {});
+      return;
+    }
   } catch (_e826) {
     return;
   }
