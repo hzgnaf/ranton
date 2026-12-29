@@ -4050,7 +4050,7 @@ const u_ao = new Set();
         if (u_ao.has(_e580)) return;
         if (u_ao.add(_e580), FS.deleteDoc(FS.doc(db, "notices", ME.uid, "items", _e580)).catch(() => {}), Date.now() - (Number(_n188.at) || 0) > 6048e5) return;
         if ("kick" === _n188.type) return toast("You were signed out by the owner."), void setTimeout(() => goOffline(), 1200);
-        if ("coins" === _n188.type) return void coinPop((_n188.amount > 0 ? "+" : "") + _n188.amount + " 🪙 from the owner");
+        if ("coins" === _n188.type) return void coinPop((_n188.amount > 0 ? "+" : "") + _n188.amount + (_n188.paid ? " 🪙 Thanks for buying!" : " 🪙 from the owner"));
         const _o130 = "warn" === _n188.type;
         modal(`<div class="notice ${_o130 ? "warn" : ""}"><div class="nicon">${_o130 ? "⚠️" : "📣"}</div><h1>${_o130 ? "Warning from Ranton" : "Message from Ranton"}</h1><p class="ntext"></p><button class="big" onclick="closeModal()">${_o130 ? "I understand" : "OK"}</button></div>`), $("mcard").querySelector(".ntext").textContent = String(_n188.text || "").slice(0, 300);
       }(_e579.id, _e579.data()));
@@ -10309,7 +10309,14 @@ function coinPacks() {
 function payLink() {
   try { const u = new URL(String(CFG.payLink || "")); return u.protocol === "https:" ? u : null; } catch (e) { return null; }
 }
-const buyOpen = () => !!payLink() && CFG.buy !== false;
+// Stripe links that hand out coins by themselves, one for each price
+function autoLink(price) {
+  const l = (Array.isArray(CFG.autoLinks) ? CFG.autoLinks : []).find(x => x && Number(x.usd) === price);
+  try { const u = new URL(l.url); return u.protocol === "https:" && u.hostname === "buy.stripe.com" ? u : null; } catch (e) { return null; }
+}
+const hasAuto = () => coinPacks().some(([u]) => autoLink(u));
+const buyOpen = () => (!!payLink() || hasAuto()) && CFG.buy !== false;
+const packOpen = price => buyOpen() && !!(autoLink(price) || payLink());
 const usd = n => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
 function payUrlFor(amount) {
   const u = payLink();
@@ -10327,20 +10334,21 @@ function buyCoinsModal() {
     b.innerHTML = "<span>🪙</span><b></b><em></em>";
     b.querySelector("b").textContent = c.toLocaleString() + " coins";
     b.querySelector("em").textContent = usd(u);
-    b.disabled = !buyOpen();
+    b.disabled = !packOpen(u);
     b.onclick = () => buyConfirm(u, c);
     $("packs").appendChild(b);
   });
   $("bkshop").onclick = shopModal;
 }
 function buyConfirm(u, c) {
-  modal(`<h1>🪙 ${c.toLocaleString()} coins for ${usd(u)}</h1><p>This is <b>real money</b>. You pay on another website, then the owner of Ranton checks it and adds your coins. That can take a while.</p>
+  modal(`<h1>🪙 ${c.toLocaleString()} coins for ${usd(u)}</h1><p>This is <b>real money</b>. ${autoLink(u) ? "You pay on Stripe’s website, and your coins show up by themselves right after." : "You pay on another website, then the owner of Ranton checks it and adds your coins. That can take a while."}</p>
     <label class="keep"><input type="checkbox" id="bok"> I’m 18 or older, or my parent or guardian said yes</label>
-    <div class="err" id="berr"></div><button class="big" id="bgo" disabled>Make my order</button><button class="big ghost" id="bno">Cancel</button>`);
+    <div class="err" id="berr"></div><button class="big" id="bgo" disabled>${autoLink(u) ? "Next" : "Make my order"}</button><button class="big ghost" id="bno">Cancel</button>`);
   $("bok").onchange = e => { $("bgo").disabled = !e.target.checked; };
   $("bno").onclick = buyCoinsModal;
   $("bgo").onclick = async () => {
-    if (!buyOpen()) return void ($("berr").textContent = "Buying coins is closed right now.");
+    if (!packOpen(u)) return void ($("berr").textContent = "Buying coins is closed right now.");
+    if (autoLink(u)) return buyAuto(u, c);
     if (Date.now() - LS("ranton-lastorder", 0) < 6e4) return void ($("berr").textContent = "You just made an order. Wait a minute.");
     $("bgo").disabled = true;
     const code = "R-" + Array.from(crypto.getRandomValues(new Uint8Array(5)), n => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[n % 31]).join("");
@@ -10350,6 +10358,13 @@ function buyConfirm(u, c) {
       buyPay(u, c, code);
     } catch (e) { $("bgo").disabled = false; $("berr").textContent = niceErr(e); }
   };
+}
+function buyAuto(u, c) {
+  const link = autoLink(u);
+  link.searchParams.set("client_reference_id", ME.uid); // tells the coin helper who paid
+  modal(`<h1>💳 Pay ${usd(u)}</h1><p>Tap the button and pay on Stripe. Then come back here. Your ${c.toLocaleString()} coins get added by themselves, usually in a few seconds.</p>
+    <a class="big paygo" id="pgo" target="_blank" rel="noopener noreferrer">Pay ${usd(u)} on Stripe</a><p class="hint">You haven’t paid anything yet. Only pay once.</p><button class="big ghost" onclick="closeModal()">Close</button>`);
+  $("pgo").href = link.href;
 }
 function buyPay(u, c, code) {
   modal(`<h1>💳 Now pay ${usd(u)}</h1><p>Put this code in the payment note so the owner knows it’s you:</p><div class="ocode">${code}</div>
@@ -10437,14 +10452,23 @@ ADM.all.push(
     need(new Set(l.map(x => x.usd)).size === l.length, "Each price can only be used once.");
     return await setCfg({ packs: l }), "📦 Packs: " + l.map(x => usd(x.usd) + " = " + x.coins).join(" · ");
   }, "text"],
-  ["buyon", "🛒", "Open the coin store", async () => (await setCfg({ buy: true }), payLink() ? "🛒 The coin store is open" : "🛒 Almost! Set your payment link too")],
+  ["autolinks", "🤖", "Automatic coins: Stripe links", async a => {
+    const t = String(a || "").trim();
+    if (!t) return await setCfg({ autoLinks: [] }), "🤖 Automatic coins are off";
+    const l = t.split(/[\s,]+/).filter(Boolean).map(x => x.match(/^\$?(\d+(?:\.\d{1,2})?)=(https:\/\/buy\.stripe\.com\/[A-Za-z0-9_\/-]+)$/)).map(m => m && { usd: +m[1], url: m[2] });
+    need(l.every(Boolean), "Type it like this: 5=https://buy.stripe.com/abc, 10=https://buy.stripe.com/xyz");
+    need(l.every(x => coinPacks().some(p => p[0] === x.usd)), "Each price has to match one of your packs.");
+    need(new Set(l.map(x => x.usd)).size === l.length && new Set(l.map(x => x.url)).size === l.length, "Each pack needs its own link.");
+    return await setCfg({ autoLinks: l }), "🤖 Automatic coins on for " + l.map(x => usd(x.usd)).join(", ") + (l.some(x => x.url.includes("/test_")) ? " (TEST links: no real money)" : "");
+  }, "text?"],
+  ["buyon", "🛒", "Open the coin store", async () => (await setCfg({ buy: true }), payLink() || hasAuto() ? "🛒 The coin store is open" : "🛒 Almost! Set your payment links too")],
   ["buyoff", "🚪", "Close the coin store", async () => (await setCfg({ buy: false }), "🚪 The coin store is closed")]
 );
 async function ordersTab(box) {
-  box.innerHTML = `<p class="hint">Store: <b>${buyOpen() ? "🟢 open" : payLink() ? "🔴 closed" : "🔴 closed until you add a payment link"}</b> · Coins: <b>${{ hard: "💎 nearly impossible", normal: "🙂 easy", off: "⛔ off" }[coinMode()]}</b></p>
-    <p class="hint">An order does <b>not</b> mean they paid. Look for the money and the code in your payment app first, then approve.</p>
+  box.innerHTML = `<p class="hint">Store: <b>${buyOpen() ? "🟢 open" : payLink() || hasAuto() ? "🔴 closed" : "🔴 closed until you add a payment link"}</b> · Coins: <b>${{ hard: "💎 nearly impossible", normal: "🙂 easy", off: "⛔ off" }[coinMode()]}</b></p>
+    <p class="hint">🤖 Automatic: <b>${coinPacks().filter(x => autoLink(x[0])).map(x => usd(x[0])).join(", ") || "off"}</b>. Those sales show up in Stripe, not here.</p><p class="hint">An order does <b>not</b> mean they paid. Look for the money and the code in your payment app first, then approve.</p>
     <div class="admgrid" id="osets"></div><h3>Waiting orders</h3><div id="olist"><div class="empty">Loading…</div></div><h3>Approved on this device</h3><div id="osold"></div>`;
-  ["paylink", "packs", payLink() && buyOpen() ? "buyoff" : "buyon"].forEach(id => $("osets").appendChild(admButton(ADM.all.find(x => x[0] === id), !1)));
+  ["autolinks", "paylink", "packs", buyOpen() ? "buyoff" : "buyon"].forEach(id => $("osets").appendChild(admButton(ADM.all.find(x => x[0] === id), !1)));
   const sales = LS("ranton-sales", []);
   $("osold").innerHTML = sales.length ? "" : '<div class="empty">None yet.</div>';
   sales.slice(-15).reverse().forEach(x => $("osold").appendChild(el("p", "hint", new Date(x.at).toLocaleDateString() + " · " + x.name + " · " + usd(x.usd) + " · " + x.coins + " coins · " + x.code)));
