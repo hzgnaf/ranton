@@ -421,7 +421,7 @@ function who(_e14) {
     _n4 = String(_t4.nick || "…").slice(0, 16),
     _a2 = (ST.nicks || {})[_e14];
   return {
-    nick: _a2 ? String(_a2).slice(0, 20) : _n4,
+    nick: (_a2 ? String(_a2).slice(0, 20) : _n4) + (Number(_t4.vip) > Date.now() ? " 👑" : ""),
     real: _n4,
     emoji: EMOJIS.includes(_t4.emoji) ? _t4.emoji : "⭐",
     color: /^#[0-9a-f]{6}$/i.test(_t4.color || "") ? _t4.color : "#a78bfa",
@@ -1421,23 +1421,57 @@ const ICE = {
     urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"]
   }]
 };
-let ringNode = null;
-function ringStart(_e206) {
-  if (ringStop(), "dnd" === ME.mode) return;
+let ringNode = null,
+  ringNow = null;
+// Browsers keep sound off until the page is tapped. This turns it on and plays a waiting ring.
+function wakeSound() {
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(), AC.resume && AC.resume();
-  } catch (_e207) {
-    return;
+    if (!AC || "closed" === AC.state) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if ("running" === AC.state) return soundHint();
+    const p = AC.resume();
+    p && p.then && p.then(() => {
+      soundHint(), ringNow && ringNow();
+    }).catch(() => {});
+  } catch (e) {}
+}
+["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(e => document.addEventListener(e, wakeSound, !0));
+document.addEventListener("visibilitychange", () => {
+  document.hidden || !AC || "running" === AC.state || wakeSound();
+});
+function soundHint() {
+  const box = $("incoming") || $("gincoming"),
+    ready = AC && "running" === AC.state,
+    why = "dnd" === ME.mode ? "🌙 Silent because you’re on Do Not Disturb" : ST.sound ? ready ? "" : "🔇 Tap here to hear the ringtone" : "🔕 Silent because your sounds are off";
+  let h = $("ringhint");
+  if (box) {
+    h || (h = document.createElement("p"), h.id = "ringhint", h.style.cssText = "margin-top:12px;font-weight:800", box.appendChild(h));
+    h.textContent = why;
   }
+  let c = $("soundchip");
+  const need = ST.started && !box && !ready && ST.sound && "dnd" !== ME.mode;
+  if (need && !c) c = document.createElement("button"), c.id = "soundchip", c.textContent = "🔇 Tap to turn on call sounds", c.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:70;background:#1a1a1a;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap", document.body.appendChild(c);
+  !need && c && c.remove();
+}
+{
+  // when Ranton opens already signed in, check if sound is still blocked
+  const t = setInterval(() => {
+    if (!ST.started) return;
+    clearInterval(t), wakeSound(), setTimeout(soundHint, 700);
+  }, 400);
+}
+function ringStart(_e206) {
+  ringStop();
+  if (_e206) wakeSound(), setTimeout(soundHint, 300);
+  if ("dnd" === ME.mode) return;
   const _t66 = _e206 ? PREF.ringIn || RING_IN_DEF : PREF.ringOut || RING_OUT_DEF,
     _n56 = RINGS[_t66] || RINGS[RING_IN_DEF],
     _o36 = () => {
       ST.sound && u_sa(_t66, _e206 ? 1 : .7);
     };
-  _o36(), ringNode = setInterval(_o36, _n56.every * (_e206 ? 1 : 1.6));
+  ringNow = _o36, _o36(), ringNode = setInterval(_o36, _n56.every * (_e206 ? 1 : 1.6));
 }
 function ringStop() {
-  clearInterval(ringNode), ringNode = null;
+  clearInterval(ringNode), ringNode = null, ringNow = null;
 }
 async function getMedia(_e208) {
   try {
@@ -3445,7 +3479,7 @@ function coinPop(_e504) {
 function welcomeCoins() {
   const _e505 = prof(ME.uid);
   ST.profiles[ME.uid] && null == _e505.coins && !welcomeCoins.done && (welcomeCoins.done = 1, FS.setDoc(meDoc(), {
-    coins: 50
+    coins: welcomeAmt(50)
   }, {
     merge: !0
   }).then(() => toast("🪙 You got 50 free coins! Tap 🪙 at the top to visit the Shop.")).catch(() => {}));
@@ -3468,12 +3502,12 @@ function shopModal() {
     _n158 = new Set(Array.isArray(_e507.owned) ? _e507.owned : []),
     _o109 = eqOf(ME.uid),
     _a66 = coinsOf(ME.uid);
-  modal(`<div class="shophead"><h1>🛍️ Shop</h1><div class="wallet">🪙 ${_a66}</div></div>\n    <div class="daily ${dailyReady() ? "ready" : ""}">${dailyReady() ? '<span>🎁 Your daily reward is ready!</span><button class="send" id="dclaim">Claim</button>' : `<span>✅ Daily reward claimed. Come back tomorrow! Day ${Number(_e507.dailyRun) || 1} of 7 🔥</span>`}</div>\n    ${CFG.sale > 0 ? `<div class="saleban">🏷️ SALE! ${CFG.sale}% off everything</div>` : ""}${CFG.double ? '<div class="saleban dbl">⚡ DOUBLE COINS event is on!</div>' : ""}<p class="hint">Earn coins: 1 per message (up to 40 a day) · 🎁 daily reward · 🏆 win games (+10)</p>\n    <div class="tabs" id="shtabs"></div><p class="hint" id="shsub"></p><div class="shopgrid" id="shgrid"></div><div class="err" id="sherr"></div>\n    <button class="big ghost" onclick="closeModal()">Close</button>`), $("mcard").classList.add("wide"), $("dclaim") && ($("dclaim").onclick = async () => {
+  modal(`<div class="shophead"><h1>🛍️ Shop</h1><div class="wallet">🪙 ${_a66}</div></div>\n    <div class="daily ${dailyReady() ? "ready" : ""}">${dailyReady() ? '<span>🎁 Your daily reward is ready!</span><button class="send" id="dclaim">Claim</button>' : `<span>✅ Daily reward claimed. Come back tomorrow! Day ${Number(_e507.dailyRun) || 1} of 7 🔥</span>`}</div>\n    ${CFG.sale > 0 ? `<div class="saleban">🏷️ SALE! ${CFG.sale}% off everything</div>` : ""}${CFG.double ? '<div class="saleban dbl">⚡ DOUBLE COINS event is on!</div>' : ""}<p class="hint">${coinMode() === "normal" ? "Earn coins: 1 per message (up to 40 a day) · 🎁 daily reward · 🏆 win games (+10)" : coinMode() === "off" ? "Coins can’t be earned right now." : "Coins are super rare 💎 You get 1 for your daily reward, and big streaks and lucky spins give a few more."}</p>\n    <div class="tabs" id="shtabs"></div><p class="hint" id="shsub"></p><div class="shopgrid" id="shgrid"></div><div class="err" id="sherr"></div>\n    <button class="big ghost" onclick="closeModal()">Close</button>`), $("mcard").classList.add("wide"), $("dclaim") && ($("dclaim").onclick = async () => {
     await async function () {
       if (!dailyReady()) return;
       const _e508 = prof(ME.uid),
         _t175 = _e508.lastDaily === yesterdayKey() ? Math.min(7, (Number(_e508.dailyRun) || 0) + 1) : 1,
-        _n159 = (15 + 5 * _t175) * coinMult();
+        _n159 = dailyCoins(_t175) * coinMult();
       try {
         await FS.setDoc(meDoc(), {
           lastDaily: todayKey(),
@@ -3481,7 +3515,7 @@ function shopModal() {
           coins: FS.increment(_n159)
         }, {
           merge: !0
-        }), coinPop("+" + _n159 + " 🪙 daily reward"), confetti();
+        }), coinPop(_n159 ? "+" + _n159 + " 🪙 daily reward" : "✅ Checked in!"), confetti();
       } catch (_e509) {
         toast(niceErr(_e509));
       }
@@ -3502,7 +3536,7 @@ function shopModal() {
     const _h4 = _u6.querySelector(".prev");
     "glow" === shopTab ? (_h4.innerHTML = `<span class="nm glow-${_e511}"></span>`, _h4.firstChild.textContent = ME.nick) : _h4.innerHTML = "bubble" === shopTab ? `<div class="msg mine bub-${_e511}"><div class="mb"><div class="body">hey!! 👋</div></div></div>` : avHTML(ME.uid, 46).replace('class="av', 'class="av fr-' + _e511).replace("</div>", (FRAME_ICON[_e511] ? `<em class="fic">${FRAME_ICON[_e511]}</em>` : "") + "</div>");
     const _m4 = _u6.querySelector("button");
-    _d0 ? (_m4.textContent = "Unequip", _m4.className = "fbtn no", _m4.onclick = () => equip(shopTab, null)) : _r12 ? (_m4.textContent = "Use it", _m4.onclick = () => equip(shopTab, _e511)) : (_m4.textContent = "🪙 " + _c16, _a66 < _c16 ? (_m4.classList.add("poor"), _m4.onclick = () => $("sherr").textContent = `You need ${_c16 - _a66} more coins. Keep chatting! 💬`) : _m4.onclick = () => async function (_e512, _n161, _o111) {
+    _d0 ? (_m4.textContent = "Unequip", _m4.className = "fbtn no", _m4.onclick = () => equip(shopTab, null)) : _r12 ? (_m4.textContent = "Use it", _m4.onclick = () => equip(shopTab, _e511)) : (_m4.textContent = "🪙 " + _c16, _a66 < _c16 ? (_m4.classList.add("poor"), _m4.onclick = () => $("sherr").textContent = `You need ${_c16 - _a66} more coins.`) : _m4.onclick = () => async function (_e512, _n161, _o111) {
       if (!(coinsOf(ME.uid) < _o111)) try {
         await FS.setDoc(meDoc(), {
           coins: FS.increment(-_o111),
@@ -3699,11 +3733,11 @@ function checkWin(_e538) {
       wins: FS.increment(1)
     }, {
       merge: !0
-    }).catch(() => {}), _o117 = 10, _a72 = "you won!", ME.uid && !ST.banned && (_o117 *= coinMult(), FS.setDoc(meDoc(), {
+    }).catch(() => {}), _o117 = 10, _a72 = "you won!", ME.uid && !ST.banned && (_o117 = earn(_o117) * coinMult(), _o117 && FS.setDoc(meDoc(), {
       coins: FS.increment(_o117)
     }, {
       merge: !0
-    }).catch(() => {}), coinPop("+" + _o117 + " 🪙" + (_a72 ? " " + _a72 : ""))));
+    }).catch(() => {}), coinPop(_o117 ? "+" + _o117 + " 🪙" + (_a72 ? " " + _a72 : "") : "🏆 " + _a72)));
   }
 }
 {
@@ -3872,7 +3906,7 @@ function checkWin(_e538) {
       }).catch(() => {});
       const _n177 = todayKey(),
         _o125 = JSON.parse(localStorage.getItem("ranton-coinday") || "{}");
-      _o125.d !== _n177 && (_o125.d = _n177, _o125.n = 0), _o125.n < 40 && (_o125.n++, localStorage.setItem("ranton-coinday", JSON.stringify(_o125)), FS.setDoc(meDoc(), {
+      _o125.d !== _n177 && (_o125.d = _n177, _o125.n = 0), earn(1) && _o125.n < 40 && (_o125.n++, localStorage.setItem("ranton-coinday", JSON.stringify(_o125)), FS.setDoc(meDoc(), {
         coins: FS.increment(coinMult())
       }, {
         merge: !0
@@ -3931,13 +3965,21 @@ function checkWin(_e538) {
   };
 }
 const CFG = {};
+// How hard coins are to earn. "hard" (the normal setting now), "normal" (the old amounts) or "off".
+function coinMode() { return ["normal", "off"].includes(CFG.earn) ? CFG.earn : "hard"; }
+function earn(n) {
+  const m = coinMode();
+  return m === "normal" ? n : m === "off" ? 0 : n >= 1000 ? 5 : n >= 250 ? 2 : n >= 100 ? 1 : 0;
+}
+function dailyCoins(day) { const m = coinMode(); return m === "normal" ? 15 + 5 * day : m === "off" ? 0 : 1; }
+function welcomeAmt(n) { return coinMode() === "normal" ? n : 0; }
 let CFGSUB = null,
   NOTSUB = null,
   MUTESUB = null,
   MUTED_UNTIL = 0,
   lastParty = Number(localStorage.getItem("ranton-party") || 0);
 const coinMult = () => CFG.double ? 2 : 1,
-  priceOf = _e567 => Math.max(1, Math.round(_e567 * (1 - Math.min(90, Math.max(0, Number(CFG.sale) || 0)) / 100))),
+  priceOf = _e567 => Math.max(1, Math.round(_e567 * (isVip(ME.uid) ? .75 : 1) * Math.min(20, Math.max(1, Number(CFG.priceX) || 1)) * (1 - Math.min(90, Math.max(0, Number(CFG.sale) || 0)) / 100))),
   ADMIN_BADGES = {
     vip: ["💎", "VIP"],
     mod: ["🛡️", "Moderator"],
@@ -4337,7 +4379,7 @@ let admTab = "user",
   admLog = [];
 function adminConsole(_e634) {
   if (!isAdminName()) return toast("Only the owner can open this.");
-  admTab = _e634 || admTab, modal(`<div class="admhead"><h1>🛡️ Admin console</h1><span class="admcount">${ADM_COUNT} commands</span></div>\n    <div class="tabs" id="admtabs"></div><div id="admbody"></div>\n    <div class="admcmd"><input type="text" id="admin" placeholder="Type a command… e.g. /give maya 100   (/help)" autocomplete="off"><button class="send" id="admgo">Run</button></div>\n    <pre id="admout"></pre><button class="big ghost" onclick="closeModal()">Close</button>`), $("mcard").classList.add("wide", "admcard"), [["user", "👤 Users"], ["all", "🌍 Everyone"], ["people", "📋 All users"], ["reports", "🚩 Reports"], ["stats", "📊 Stats"]].forEach(([_e635, _n205]) => {
+  admTab = _e634 || admTab, modal(`<div class="admhead"><h1>🛡️ Admin console</h1><span class="admcount">${ADM.user.length + ADM.all.length} commands</span></div>\n    <div class="tabs" id="admtabs"></div><div id="admbody"></div>\n    <div class="admcmd"><input type="text" id="admin" placeholder="Type a command… e.g. /give maya 100   (/help)" autocomplete="off"><button class="send" id="admgo">Run</button></div>\n    <pre id="admout"></pre><button class="big ghost" onclick="closeModal()">Close</button>`), $("mcard").classList.add("wide", "admcard"), [["user", "👤 Users"], ["all", "🌍 Everyone"], ["people", "📋 All users"], ["orders", "💵 Coin sales"], ["reports", "🚩 Reports"], ["stats", "📊 Stats"]].forEach(([_e635, _n205]) => {
     const _o135 = el("button", _e635 === admTab ? "on" : "", _n205);
     _o135.onclick = () => adminConsole(_e635), $("admtabs").appendChild(_o135);
   }), $("admout").textContent = admLog.slice(-6).join("\n"), $("admgo").onclick = () => runAdminLine($("admin").value), $("admin").onkeydown = _e636 => {
@@ -4401,6 +4443,7 @@ function adminConsole(_e634) {
         _n208 = $("arep");
       _n208.innerHTML = "", _e655.empty && (_n208.innerHTML = '<div class="empty">No reports 🎉</div>'), _e655.forEach(_e656 => {
         const _t221 = _e656.data();
+        if (_t221.reason === ORDER_TAG) return;
         watchProfile(_t221.about), watchProfile(_t221.by);
         const _o138 = el("div", "reprow");
         _o138.innerHTML = '<div class="rtop"><b class="rab"></b><small class="rwhen"></small></div><p class="rreason"></p><p class="rdet"></p><p class="rmsg"></p><div class="ract"><button class="fbtn no rban" style="color:var(--acc2)">🚫 Ban</button><button class="fbtn no rdis">✔ Dismiss</button></div>', _o138.querySelector(".rab").textContent = "About " + (_t221.aboutName || who(_t221.about).nick) + " · from " + who(_t221.by).nick, _o138.querySelector(".rwhen").textContent = _t221.at ? fmtTime(ms(_t221.at)) : "", _o138.querySelector(".rreason").textContent = "Reason: " + (_t221.reason || ""), _o138.querySelector(".rdet").textContent = _t221.details ? "Details: " + _t221.details : "", _o138.querySelector(".rmsg").textContent = _t221.message ? "Message: “" + String(_t221.message).slice(0, 200) + "”" : "", _o138.querySelector(".rban").onclick = () => banUser(_t221.about, _t221.aboutName || who(_t221.about).nick, _t221.reason), _o138.querySelector(".rdis").onclick = () => FS.deleteDoc(FS.doc(db, "reports", _e656.id)).then(() => _o138.remove()).catch(_e657 => toast(niceErr(_e657))), _n208.appendChild(_o138);
@@ -4436,7 +4479,7 @@ function adminConsole(_e634) {
   }).catch(_e672 => log("❌ " + niceErr(_e672))));
 }
 function admButton([_e673, _t228, _n212, _o142, _a90], _i53) {
-  const _s39 = el("button", "admbtn" + (["ban", "tempban", "kick", "mute", "maint", "lock", "delstories", "take"].includes(_e673) ? " danger" : ""));
+  const _s39 = el("button", "admbtn" + (["ban", "tempban", "kick", "mute", "maint", "lock", "delstories", "take", "wipecoins", "clearitems", "resetweekall"].includes(_e673) ? " danger" : ""));
   return _s39.innerHTML = `<span>${_t228}</span><b></b><small>/${_e673}</small>`, _s39.querySelector("b").textContent = _n212, _s39.onclick = async () => {
     let _t229 = "";
     if ("time" === _a90) {
@@ -4562,12 +4605,12 @@ function spinModal() {
     _o148 = PRIZES.length,
     _a94 = ["#ff006e", "#ffbe0b", "#3a86ff", "#06d6a0", "#8338ec", "#fb5607", "#ff5d8f", "#118ab2"];
   _n222.style.background = `conic-gradient(${PRIZES.map((_e701, _t238) => `${_a94[_t238]} ${360 * _t238 / _o148}deg ${360 * (_t238 + 1) / _o148}deg`).join(",")})`, PRIZES.forEach((_e702, _t239) => {
-    const _a95 = el("span", null, "🪙" + _e702);
+    const _a95 = el("span", null, earn(_e702) ? "🪙" + earn(_e702) : "😅");
     _a95.style.transform = `rotate(${360 * (_t239 + .5) / _o148}deg) translateY(-92px)`, _n222.appendChild(_a95);
   }), _e700 && ($("spgo").onclick = async () => {
     $("spgo").disabled = !0;
     const _e703 = Math.floor(Math.random() * _o148),
-      _a96 = PRIZES[_e703] * coinMult();
+      _a96 = earn(PRIZES[_e703]) * coinMult();
     try {
       await FS.setDoc(meDoc(), {
         lastSpin: todayKey()
@@ -4585,7 +4628,7 @@ function spinModal() {
         coins: FS.increment(_a96)
       }, {
         merge: !0
-      }).catch(() => {}), coinPop("+" + _a96 + " 🪙"), confetti(), $("spres").textContent = "🎉 You won " + _a96 + " coins!", $("spgo").textContent = "See you tomorrow!";
+      }).catch(() => {}), _a96 && (coinPop("+" + _a96 + " 🪙"), confetti()), $("spres") && ($("spres").textContent = _a96 ? "🎉 You won " + _a96 + (_a96 === 1 ? " coin!" : " coins!") : "😅 No coins this time!"), $("spgo") && ($("spgo").textContent = "See you tomorrow!");
     }, 3700);
   });
 }
@@ -4629,7 +4672,7 @@ function achOf(_e722) {
 let u_zo = 0;
 function achModal(_e725) {
   const _n225 = new Set(achOf(_e725).map(_e726 => _e726[0]));
-  modal('<h1>🏅 Achievements</h1><p class="hint"></p><div class="achgrid" id="achg"></div><button class="big ghost" onclick="closeModal()">Close</button>'), $("mcard").querySelector(".hint").textContent = (_e725 === ME.uid ? "You have" : who(_e725).nick + " has") + ` ${_n225.size} of ${ACH.length}` + (_e725 === ME.uid ? ". Each one gives you 20 coins!" : ""), ACH.forEach(_e727 => {
+  modal('<h1>🏅 Achievements</h1><p class="hint"></p><div class="achgrid" id="achg"></div><button class="big ghost" onclick="closeModal()">Close</button>'), $("mcard").querySelector(".hint").textContent = (_e725 === ME.uid ? "You have" : who(_e725).nick + " has") + ` ${_n225.size} of ${ACH.length}` + (_e725 === ME.uid ? (earn(20) ? ". Each one gives you 20 coins!" : ".") : ""), ACH.forEach(_e727 => {
     const _o149 = el("div", "ach" + (_n225.has(_e727[0]) ? " got" : ""));
     _o149.innerHTML = `<span>${_e727[1]}</span><b></b>`, _o149.querySelector("b").textContent = _e727[2], $("achg").appendChild(_o149);
   });
@@ -5055,13 +5098,13 @@ applyFs();
         _n253 = achOf(ME.uid).filter(_e801 => !_t279.has(_e801[0]));
       _n253.length && FS.setDoc(meDoc(), {
         ach: FS.arrayUnion(..._n253.map(_e802 => _e802[0])),
-        coins: FS.increment(20 * _n253.length)
+        coins: FS.increment(earn(20) * _n253.length)
       }, {
         merge: !0
       }).then(() => {
         _n253.slice(0, 3).forEach((_e803, _t280) => setTimeout(() => {
           const _t281 = el("div", "achpop");
-          _t281.innerHTML = `<span>${_e803[1]}</span><div><small>ACHIEVEMENT UNLOCKED</small><b></b><i>+20 🪙</i></div>`, _t281.querySelector("b").textContent = _e803[2], document.body.appendChild(_t281), setTimeout(() => _t281.remove(), 3800);
+          _t281.innerHTML = `<span>${_e803[1]}</span><div><small>ACHIEVEMENT UNLOCKED</small><b></b>${earn(20) ? "<i>+20 🪙</i>" : ""}</div>`, _t281.querySelector("b").textContent = _e803[2], document.body.appendChild(_t281), setTimeout(() => _t281.remove(), 3800);
         }, 1500 * _t280));
       }).catch(() => {});
     }();
@@ -5226,7 +5269,15 @@ const RINGS = {
 let u_ia = null;
 function u_sa(_e825, _t292) {
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(), AC.resume && AC.resume();
+    if (!AC || "closed" === AC.state) AC = new (window.AudioContext || window.webkitAudioContext)();
+    // still blocked: ask again, and don't pile up notes that would all play at once later
+    if ("running" !== AC.state) {
+      const ringing = ringNow;
+      AC.resume().then(() => {
+        ringing ? ringing === ringNow && ringNow() : u_sa(_e825, _t292);
+      }).catch(() => {});
+      return;
+    }
   } catch (_e826) {
     return;
   }
@@ -8170,10 +8221,10 @@ function chalBump(_e1279) {
   if (_e1279 !== _t499) return;
   const _a198 = chalState();
   _a198.done || (_a198.n++, _a198.n >= _n444 ? (_a198.done = !0, saveLS("ranton-chal", _a198), FS.setDoc(meDoc(), {
-    coins: FS.increment(30 * coinMult())
+    coins: FS.increment(earn(30) * coinMult())
   }, {
     merge: !0
-  }).catch(() => {}), coinPop("+" + 30 * coinMult() + " 🪙 challenge done!"), confetti()) : saveLS("ranton-chal", _a198));
+  }).catch(() => {}), coinPop(earn(30) ? "+" + 30 * coinMult() + " 🪙 challenge done!" : "🎯 Challenge done!"), confetti()) : saveLS("ranton-chal", _a198));
 }
 {
   const _e1280 = sendMsg;
@@ -8243,7 +8294,7 @@ function rRepBadge() {
       } catch (_e1293) {}
     }), () => {})), !u_Ts && isAdminName() && ST.started && (u_Ts = FS.onSnapshot(FS.collection(db, "reports"), _e1294 => {
       const _t503 = _e1294.size;
-      u_Ms >= 0 && _t503 > u_Ms && (toast("🚩 New report! Open 🛡️ Admin → Reports."), vib(60)), u_Ms = _t503, rRepBadge();
+      u_Ms >= 0 && _t503 > u_Ms && (toast(_e1294.docChanges().some(c => c.type === "added" && c.doc.data().reason === ORDER_TAG) ? "💵 New coin order! Open 🛡️ Admin → Coin sales." : "🚩 New report! Open 🛡️ Admin → Reports."), vib(60)), u_Ms = _t503, rRepBadge();
     }, () => {})), rRepBadge());
   };
 }
@@ -9696,7 +9747,7 @@ try { applyStyle(); } catch (e) {}
 const R_TODAY = () => todayKey();
 const myProf = () => prof(ME.uid);
 const saveMe = (data, okMsg) => FS.setDoc(meDoc(), data, { merge: !0 }).then(() => okMsg && coinPop(okMsg)).catch(e => { console.warn("save", e); });
-const giveCoins = (n, why, extra) => saveMe({ coins: FS.increment(n * coinMult()), ...(extra || {}) }, "+" + n * coinMult() + " 🪙 " + why);
+const giveCoins = (n, why, extra) => { const c = earn(n) * coinMult(); return saveMe({ coins: FS.increment(c), ...(extra || {}) }, c ? "+" + c + " 🪙 " + why : "🎉 " + why.replace(/^— /, "")); };
 const hashStr = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const R_LS = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const R_SET = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -9918,13 +9969,13 @@ function questsModal(tab) {
   const body = $("qbody");
   if (tab === "quests") {
     const d = QP(), c = qClaimed(), all = todaysQuests();
-    body.innerHTML = `<p class="hint">New quests every day. Finish all 3 for a <b>+${QUEST_BONUS} 🪙</b> bonus!</p>`;
+    body.innerHTML = `<p class="hint">New quests every day. Finish all 3 for ${earn(QUEST_BONUS) ? `a <b>+${QUEST_BONUS} 🪙</b> bonus!` : "bonus pet XP!"}</p>`;
     all.forEach(id => {
       const [ic, name, need, coins] = QUESTS[id], have = Math.min(need, d.p[id] || 0), done = have >= need, got = c.includes(id);
       const r = el("div", "qrow" + (got ? " got" : done ? " done" : ""));
       r.innerHTML = `<span class="qi">${ic}</span><div class="qt"><b></b><div class="qbar"><i style="width:${Math.round(have / need * 100)}%"></i></div><small>${have} / ${need}</small></div>`;
       r.querySelector("b").textContent = name;
-      const b = el("button", "fbtn " + (done && !got ? "go" : "no"), got ? "✅ Got it" : "🪙 " + coins);
+      const b = el("button", "fbtn " + (done && !got ? "go" : "no"), got ? "✅ Got it" : earn(coins) ? "🪙 " + coins : "🐾 Claim XP");
       b.disabled = !done || got;
       b.onclick = async () => { b.disabled = true; await claimQuest(id); setTimeout(() => questsModal("quests"), 400); };
       r.appendChild(b);
@@ -9936,7 +9987,7 @@ function questsModal(tab) {
     body.appendChild(el("p", "hint", "⏳ New quests in " + h + "h " + m + "m"));
   } else {
     const list = Object.keys(ST.friends).map(u => ({ u, k: dmKey(u) })).map(o => ({ ...o, n: streakOf(o.k), s: (convData(o.k) || {}).streak || {} })).filter(o => o.n >= 1).sort((a, b) => (a.s.day === R_TODAY()) - (b.s.day === R_TODAY()) || b.n - a.n);
-    body.innerHTML = '<p class="hint">Chat with a friend every day (both of you!) to grow a 🔥 streak. You get coins at 3, 7, 14, 30, 50 and 100 days.</p>';
+    body.innerHTML = `<p class="hint">Chat with a friend every day (both of you!) to grow a 🔥 streak. ${earn(20) ? "You get coins at 3, 7, 14, 30, 50 and 100 days." : earn(100) ? "You get rare coins at 14, 30, 50 and 100 days." : ""}</p>`;
     if (!list.length) body.appendChild(el("div", "empty", "No streaks yet. Message a friend today and tomorrow to start one! 🔥"));
     list.forEach(({ u, k, n, s }) => {
       const risk = s.day !== R_TODAY();
@@ -9989,8 +10040,8 @@ BADGES.push(
     if (ST.profiles[ME.uid] && p.coins == null && !welcomeCoins.done) {
       welcomeCoins.done = 1;
       const fromInvite = ref && ref !== ME.uname;
-      FS.setDoc(meDoc(), { coins: 50 + (fromInvite ? WELCOME_GIFT : 0), ...(fromInvite ? { ref } : {}) }, { merge: !0 })
-        .then(() => { toast(fromInvite ? "🎁 Welcome gift: " + (50 + WELCOME_GIFT) + " free coins because @" + ref + " invited you!" : "🪙 You got 50 free coins! Tap 🪙 at the top to visit the Shop."); R_SET("ranton-ref", null); })
+      FS.setDoc(meDoc(), { coins: welcomeAmt(50 + (fromInvite ? WELCOME_GIFT : 0)), ...(fromInvite ? { ref } : {}) }, { merge: !0 })
+        .then(() => { toast(!welcomeAmt(1) ? "👋 Welcome to Ranton! Tap 🪙 at the top to visit the Shop." : fromInvite ? "🎁 Welcome gift: " + (50 + WELCOME_GIFT) + " free coins because @" + ref + " invited you!" : "🪙 You got 50 free coins! Tap 🪙 at the top to visit the Shop."); R_SET("ranton-ref", null); })
         .catch(() => {});
       R_SET("ranton-newbie", Date.now());
       if (!R_LS("ranton-tour", 0)) setTimeout(() => !$("modal").classList.contains("show") ? startTour() : (TOUR_WAIT = true), 3500);
@@ -10018,7 +10069,7 @@ function inviteModal() {
   const n = refsOf(ME.uid), link = inviteLink();
   const next = [1, 3, 10].find(x => x > n);
   modal(`<h1>💌 Invite friends</h1><p>When a friend joins Ranton with your link:</p>
-    <div class="invperks"><div><span>🪙</span><b>+${INVITE_COINS}</b><small>for you</small></div><div><span>🎁</span><b>+${WELCOME_GIFT}</b><small>extra for them</small></div><div><span>⭐</span><b>Badges</b><small>at 1, 3 & 10</small></div></div>
+    <div class="invperks"><div><span>🪙</span><b>+${earn(INVITE_COINS)}</b><small>for you</small></div>${welcomeAmt(1) ? `<div><span>🎁</span><b>+${WELCOME_GIFT}</b><small>extra for them</small></div>` : ""}<div><span>⭐</span><b>Badges</b><small>at 1, 3 & 10</small></div></div>
     <div class="invlink"><input type="text" readonly id="ilink"><button class="send" id="icopy">Copy</button></div>
     <button class="big" id="ishare">📤 Share my invite</button>
     <p class="hint" style="text-align:center">You’ve invited <b>${n}</b> friend${n === 1 ? "" : "s"}${next ? " · " + (next - n) + " more for the next badge" : " · you’re a Ranton builder! 🏰"}</p>
@@ -10026,7 +10077,7 @@ function inviteModal() {
   $("ilink").value = link;
   $("icopy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(link).then(() => { toast("🔗 Copied!"); questBump("invite"); });
   $("ishare").onclick = () => {
-    const text = "Come chat with me on Ranton! We both get free coins 🎁";
+    const text = "Come chat with me on Ranton! ";
     if (navigator.share) navigator.share({ title: "Ranton", text, url: link }).then(() => questBump("invite")).catch(() => {});
     else navigator.clipboard && navigator.clipboard.writeText(text + " " + link).then(() => { toast("🔗 Invite copied — paste it to a friend!"); questBump("invite"); });
   };
@@ -10087,7 +10138,7 @@ function homeCards() {
   sc.innerHTML = `<span class="rci">🔥</span><div><b>Streaks</b><small>${risk ? "⏳ " + risk + " need you today" : best ? "Best: " + best + " days" : "Start one today!"}</small></div>`;
   sc.onclick = () => questsModal("streaks");
   const ic = el("button", "rcard r-inv");
-  ic.innerHTML = `<span class="rci">💌</span><div><b>Invite</b><small>+${INVITE_COINS} 🪙 each</small></div>`;
+  ic.innerHTML = `<span class="rci">💌</span><div><b>Invite</b><small>${earn(INVITE_COINS) ? "+" + earn(INVITE_COINS) + " 🪙 each" : "Bring your friends"}</small></div>`;
   ic.onclick = inviteModal;
   row.append(pc, qc, sc, ic);
   return row;
@@ -10129,14 +10180,14 @@ setInterval(() => { if (ST.started) { checkInviteRewards(); checkStreakRewards()
 let TOUR_WAIT = false;
 const TOUR = [
   [null, "👋 Welcome to Ranton!", "Here’s a super quick tour so you know where everything is. It takes 30 seconds!"],
-  [".ftabs .addt", "➕ Add friends", "Type a friend’s username here. Or share your invite link — you both get free coins!"],
+  [".ftabs .addt", "➕ Add friends", "Type a friend’s username here. Or share your invite link!"],
   [".rhome .r-pet", "🥚 Your pet", "Pick a pet egg! It hatches and grows when you chat and play."],
-  [".rhome .r-quest", "📜 Daily quests", "Do 3 little quests every day for free coins."],
+  [".rhome .r-quest", "📜 Daily quests", "Do 3 little quests every day."],
   [".rhome .r-streak", "🔥 Streaks", "Chat with a friend every day to grow a streak. Big streaks give big rewards!"],
   ["#coinBtn", "🪙 Coins & Shop", "Spend your coins on message effects, name colors, badges and more."],
   [".arcc", "🕹️ Arcade", "12 games and handy tools for when you’re bored."],
   ["#setBtn", "⚙️ Make it yours", "Themes, colors, sounds and the 🧩 Extras tab live in Settings."],
-  [null, "🎉 You’re all set!", "Have fun on Ranton! Here are 25 coins for finishing the tour."]
+  [null, "🎉 You’re all set!", "Have fun on Ranton!"]
 ];
 function startTour(step) {
   step = step || 0;
@@ -10189,9 +10240,9 @@ function whatsNew() {
   R_SET("ranton-whatsnew", 2);
   modal(`<h1>✨ New on Ranton</h1><div class="wnlist">
     <div><span>🐾</span><p><b>Pets</b>Hatch an egg and raise your own pet. Friends can visit it!</p></div>
-    <div><span>📜</span><p><b>Daily quests</b>3 quick quests a day = free coins.</p></div>
+    <div><span>📜</span><p><b>Daily quests</b>3 quick quests a day.</p></div>
     <div><span>🔥</span><p><b>Streak rewards</b>Coins at 3, 7, 14, 30, 50 and 100 days.</p></div>
-    <div><span>💌</span><p><b>Invite rewards</b>+${INVITE_COINS} 🪙 for every friend who joins with your link.</p></div></div>
+    <div><span>💌</span><p><b>Invite rewards</b>+${earn(INVITE_COINS)} 🪙 for every friend who joins with your link.</p></div></div>
     <button class="big" id="wnpet">🥚 Get my pet</button><button class="big ghost" id="wntour">🧭 Take the tour</button>`);
   $("wnpet").onclick = () => petModal();
   $("wntour").onclick = () => { closeModal(); setTimeout(startTour, 200); };
@@ -10228,7 +10279,7 @@ setTimeout(function waitStart() { if (!ST.started || !ST.profiles[ME.uid]) retur
     const body = $("startBody"), ref = pendingRef();
     if (body && ref && !body.querySelector(".ainv")) {
       const b = el("div", "ainv");
-      b.innerHTML = `💌 <b></b> invited you! Join now and get <b>${50 + WELCOME_GIFT} free coins</b> 🎁`;
+      b.innerHTML = `💌 <b></b> invited you! Join now${welcomeAmt(1) ? ` and get <b>${50 + WELCOME_GIFT} free coins</b> 🎁` : " and start chatting! 🎉"}`;
       b.querySelector("b").textContent = "@" + ref;
       body.insertBefore(b, body.firstChild);
     }
@@ -10242,6 +10293,382 @@ setTimeout(function waitStart() { if (!ST.started || !ST.profiles[ME.uid]) retur
   const o = enterApp;
   enterApp = function () { const s = $("start"); s && s.classList.remove("niceauth"); return o.apply(this, arguments); };
 }
+
+
+// =====================================================================
+// 💵 Buying coins with real money. Ranton never sees any card details:
+// people pay on the owner's own payment page, then the owner checks the
+// money arrived and approves the order in Admin → Coin sales.
+// =====================================================================
+const ORDER_TAG = "🪙 Coin order";
+const DEF_PACKS = [[5, 100], [10, 220], [20, 480], [50, 1300]];
+function coinPacks() {
+  const l = (Array.isArray(CFG.packs) ? CFG.packs : []).map(x => [Number(x && x.usd), Number(x && x.coins)]).filter(([u, c]) => u > 0 && c > 0);
+  return l.length ? l : DEF_PACKS;
+}
+function payLink() {
+  try { const u = new URL(String(CFG.payLink || "")); return u.protocol === "https:" ? u : null; } catch (e) { return null; }
+}
+const buyOpen = () => !!payLink() && CFG.buy !== false;
+const usd = n => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
+function payUrlFor(amount) {
+  const u = payLink();
+  if (!u) return "";
+  const base = u.href.replace(/\/+$/, "");
+  // PayPal.me links can have the price filled in already
+  return /^(www\.)?paypal\.me$/.test(u.hostname) || /(^|\.)paypal\.com$/.test(u.hostname) && /^\/paypalme\//i.test(u.pathname) ? base + "/" + amount + "USD" : u.href;
+}
+function buyCoinsModal() {
+  modal(`<div class="shophead"><h1>💵 Buy coins</h1><div class="wallet">🪙 ${coinsOf(ME.uid)}</div></div>
+    <p class="hint">${buyOpen() ? "This costs <b>real money</b>. Ask a parent or guardian first." : "Buying coins isn’t open yet. Check back soon!"}</p>
+    <div class="packs" id="packs"></div><button class="big ghost" id="bkshop">← Back to the shop</button>`);
+  coinPacks().forEach(([u, c], i) => {
+    const b = el("button", "pack");
+    b.innerHTML = "<span>🪙</span><b></b><em></em>";
+    b.querySelector("b").textContent = c.toLocaleString() + " coins";
+    b.querySelector("em").textContent = usd(u);
+    b.disabled = !buyOpen();
+    b.onclick = () => buyConfirm(u, c);
+    $("packs").appendChild(b);
+  });
+  $("bkshop").onclick = shopModal;
+}
+function buyConfirm(u, c) {
+  modal(`<h1>🪙 ${c.toLocaleString()} coins for ${usd(u)}</h1><p>This is <b>real money</b>. You pay on another website, then the owner of Ranton checks it and adds your coins. That can take a while.</p>
+    <label class="keep"><input type="checkbox" id="bok"> I’m 18 or older, or my parent or guardian said yes</label>
+    <div class="err" id="berr"></div><button class="big" id="bgo" disabled>Make my order</button><button class="big ghost" id="bno">Cancel</button>`);
+  $("bok").onchange = e => { $("bgo").disabled = !e.target.checked; };
+  $("bno").onclick = buyCoinsModal;
+  $("bgo").onclick = async () => {
+    if (!buyOpen()) return void ($("berr").textContent = "Buying coins is closed right now.");
+    if (Date.now() - LS("ranton-lastorder", 0) < 6e4) return void ($("berr").textContent = "You just made an order. Wait a minute.");
+    $("bgo").disabled = true;
+    const code = "R-" + Array.from(crypto.getRandomValues(new Uint8Array(5)), n => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[n % 31]).join("");
+    try {
+      await FS.addDoc(FS.collection(db, "reports"), { by: ME.uid, about: ME.uid, aboutName: ME.nick, reason: ORDER_TAG, details: u + "|" + c + "|" + code, message: "", at: FS.serverTimestamp() });
+      saveLS("ranton-lastorder", Date.now());
+      buyPay(u, c, code);
+    } catch (e) { $("bgo").disabled = false; $("berr").textContent = niceErr(e); }
+  };
+}
+function buyPay(u, c, code) {
+  modal(`<h1>💳 Now pay ${usd(u)}</h1><p>Put this code in the payment note so the owner knows it’s you:</p><div class="ocode">${code}</div>
+    <a class="big paygo" id="pgo" target="_blank" rel="noopener noreferrer">Open the payment page</a><p class="hint" id="phost"></p>
+    <p class="hint">Your ${c.toLocaleString()} coins show up after the owner sees your payment. You haven’t paid anything yet.</p><button class="big ghost" onclick="closeModal()">Done</button>`);
+  $("pgo").href = payUrlFor(u);
+  $("phost").textContent = "Goes to " + payLink().hostname;
+}
+{
+  const o = shopModal;
+  shopModal = function () {
+    const r = o.apply(this, arguments), t = $("shtabs");
+    if (t) {
+      const b = el("button", "buybar");
+      b.innerHTML = `<span>💵</span><b>Buy coins</b><small>${buyOpen() ? coinPacks()[0][1] + " for " + usd(coinPacks()[0][0]) : "Coming soon"}</small>`;
+      b.onclick = buyCoinsModal;
+      t.parentNode.insertBefore(b, t);
+    }
+    return r;
+  };
+}
+document.head.appendChild(el("style", null, `.packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
+.pack{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border:2px solid #1a1a1a;border-radius:14px;background:#fff;color:#1a1a1a;cursor:pointer;font:inherit}
+.pack span{font-size:30px}.pack em{font-style:normal;font-weight:800;background:#ffd23f;border-radius:99px;padding:3px 14px}.pack:disabled{opacity:.55;cursor:default}
+.buybar{display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;margin:4px 0 12px;border:2px solid #1a1a1a;border-radius:14px;background:#d9f7df;color:#1a1a1a;cursor:pointer;font:inherit;text-align:left}
+.buybar small{margin-left:auto;font-weight:700}
+.ocode{font:800 26px monospace;text-align:center;letter-spacing:2px;padding:12px;margin:10px 0;border:2px dashed #1a1a1a;border-radius:12px;background:#fff8dc;color:#1a1a1a;user-select:all}
+a.paygo{display:block;text-align:center;text-decoration:none}`));
+
+// ---- more admin commands
+const eachProfile = async fn => { const l = await allProfiles(); let ok = 0; for (const u of l) try { await fn(u); ok++; } catch (e) {} return ok + " of " + l.length + " people"; };
+const need = (ok, msg) => { if (!ok) throw { msg }; };
+ADM.user.push(
+  ["takeitem", "🧺", "Take a shop item", async (u, a) => {
+    const id = String(a || "").toLowerCase(), k = Object.keys(SHOP).find(x => SHOP[x].items[id]);
+    need(k, "That isn’t a shop item.");
+    const eq = { ...(prof(u.uid).eq || {}) }; if (eq[k] === id) eq[k] = null;
+    await FS.updateDoc(P(u.uid), { owned: FS.arrayRemove(id), eq });
+    return "🧺 Took " + SHOP[k].items[id][0] + " from @" + u.lc;
+  }, "item"],
+  ["clearitems", "🗃️", "Take every shop item", async (u, a) => {
+    need(String(a).trim().toUpperCase() === "YES", "Type YES to take all their items.");
+    await FS.updateDoc(P(u.uid), { owned: [], eq: {} });
+    return "🗃️ @" + u.lc + " owns nothing from the shop now";
+  }, "YES"],
+  ["resetstreak", "📆", "Reset daily reward streak", async u => (await FS.updateDoc(P(u.uid), { dailyRun: 0 }), "📆 Reset @" + u.lc + "’s daily streak")],
+  ["freespin", "🎡", "Give another daily spin", async u => (await FS.updateDoc(P(u.uid), { lastSpin: "" }), "🎡 @" + u.lc + " can spin again today")]
+);
+ADM.all.push(
+  ["earnhard", "💎", "Coins: nearly impossible to earn", async () => (await setCfg({ earn: "hard" }), "💎 Coins are super rare now")],
+  ["earnnormal", "🙂", "Coins: easy to earn (old way)", async () => (await setCfg({ earn: "normal" }), "🙂 Coins are easy to earn again")],
+  ["earnoff", "⛔", "Coins: can’t be earned at all", async () => (await setCfg({ earn: "off" }), "⛔ Nobody can earn coins now")],
+  ["pricex", "📈", "Make shop prices bigger (×1 to ×20)", async a => {
+    const n = Math.min(20, Math.max(1, parseFloat(a) || 1));
+    return await setCfg({ priceX: n }), "📈 Shop prices are ×" + n;
+  }, "number"],
+  ["wipecoins", "🧨", "Set EVERYONE’s coins to 0", async a => {
+    need(String(a).trim().toUpperCase() === "RESET", "Type RESET to do this. It can’t be undone, and it takes bought coins too.");
+    return "🧨 Coins set to 0 for " + await eachProfile(u => FS.updateDoc(P(u.uid), { coins: 0 }));
+  }, "RESET"],
+  ["lucky", "🍀", "Lucky winner (random person gets coins)", async a => {
+    const n = Math.min(1000, Math.abs(parseInt(a) || 0)); need(n, "Type how many coins.");
+    const l = (await allProfiles()).filter(u => u.uname && u.uid !== ME.uid); need(l.length, "There’s nobody to pick.");
+    const w = l[Math.floor(Math.random() * l.length)];
+    await FS.updateDoc(P(w.uid), { coins: FS.increment(n) });
+    await notice(w.uid, { type: "coins", amount: n }).catch(() => {});
+    return "🍀 @" + w.uname + " won " + n + " coins!";
+  }, "number"],
+  ["badgeall", "🎖️", "Give everyone a badge", async a => {
+    need(ADMIN_BADGES[a], "Badges: " + Object.keys(ADMIN_BADGES).join(", "));
+    return "🎖️ Gave the badge to " + await eachProfile(u => FS.updateDoc(P(u.uid), { abadges: FS.arrayUnion(a) }));
+  }, "badge"],
+  ["resetweekall", "🧮", "Reset the weekly ranks", async a => {
+    need(String(a).trim().toUpperCase() === "YES", "Type YES to reset the weekly ranks.");
+    return "🧮 Weekly ranks reset for " + await eachProfile(u => FS.updateDoc(P(u.uid), { wkMsgs: 0, wk: weekId() }));
+  }, "YES"],
+  ["paylink", "🔗", "Set your payment link", async a => {
+    let u = null; try { u = new URL(String(a || "").trim()); } catch (e) {}
+    need(u && u.protocol === "https:", "That has to be a full link that starts with https://");
+    return await setCfg({ payLink: u.href }), "🔗 Payment link saved: " + u.hostname;
+  }, "text"],
+  ["packs", "📦", "Change coin packs (like 5=100, 10=220)", async a => {
+    const l = String(a || "").split(",").map(x => x.trim().match(/^\$?(\d+(?:\.\d{1,2})?)\s*=\s*(\d+)$/)).map(m => m && { usd: +m[1], coins: +m[2] });
+    need(l.length && l.length <= 8 && l.every(x => x && x.usd > 0 && x.coins > 0), "Type it like this: 5=100, 10=220, 20=480");
+    need(new Set(l.map(x => x.usd)).size === l.length, "Each price can only be used once.");
+    return await setCfg({ packs: l }), "📦 Packs: " + l.map(x => usd(x.usd) + " = " + x.coins).join(" · ");
+  }, "text"],
+  ["buyon", "🛒", "Open the coin store", async () => (await setCfg({ buy: true }), payLink() ? "🛒 The coin store is open" : "🛒 Almost! Set your payment link too")],
+  ["buyoff", "🚪", "Close the coin store", async () => (await setCfg({ buy: false }), "🚪 The coin store is closed")]
+);
+async function ordersTab(box) {
+  box.innerHTML = `<p class="hint">Store: <b>${buyOpen() ? "🟢 open" : payLink() ? "🔴 closed" : "🔴 closed until you add a payment link"}</b> · Coins: <b>${{ hard: "💎 nearly impossible", normal: "🙂 easy", off: "⛔ off" }[coinMode()]}</b></p>
+    <p class="hint">An order does <b>not</b> mean they paid. Look for the money and the code in your payment app first, then approve.</p>
+    <div class="admgrid" id="osets"></div><h3>Waiting orders</h3><div id="olist"><div class="empty">Loading…</div></div><h3>Approved on this device</h3><div id="osold"></div>`;
+  ["paylink", "packs", payLink() && buyOpen() ? "buyoff" : "buyon"].forEach(id => $("osets").appendChild(admButton(ADM.all.find(x => x[0] === id), !1)));
+  const sales = LS("ranton-sales", []);
+  $("osold").innerHTML = sales.length ? "" : '<div class="empty">None yet.</div>';
+  sales.slice(-15).reverse().forEach(x => $("osold").appendChild(el("p", "hint", new Date(x.at).toLocaleDateString() + " · " + x.name + " · " + usd(x.usd) + " · " + x.coins + " coins · " + x.code)));
+  const list = $("olist");
+  try {
+    const q = await FS.getDocs(FS.query(FS.collection(db, "reports"), FS.where("reason", "==", ORDER_TAG)));
+    list.innerHTML = q.empty ? '<div class="empty">No orders waiting.</div>' : "";
+    q.docs.sort((a, b) => ms(a.data().at) - ms(b.data().at)).forEach(d => {
+      const o = d.data(), [a, , cd] = String(o.details || "").split("|"), price = Number(a), code = String(cd || "?").slice(0, 12);
+      // coins come from YOUR pack list, never from what the buyer's browser sent
+      const pack = coinPacks().find(x => x[0] === price), name = String(o.aboutName || "?").slice(0, 20);
+      watchProfile(o.by);
+      const row = el("div", "reprow");
+      row.innerHTML = '<div class="rtop"><b></b><small></small></div><p class="rreason"></p><p class="rdet"></p><div class="ract"><button class="fbtn go">✅ Paid, give coins</button><button class="fbtn no">✖ Delete order</button></div>';
+      row.querySelector("b").textContent = name + (prof(o.by).uname ? " (@" + prof(o.by).uname + ")" : "");
+      row.querySelector("small").textContent = o.at ? fmtTime(ms(o.at)) : "";
+      row.querySelector(".rreason").textContent = pack ? usd(price) + " for " + pack[1] + " coins" : "This price isn’t one of your packs";
+      row.querySelector(".rdet").textContent = "Code: " + code;
+      const [yes, no] = row.querySelectorAll("button");
+      yes.disabled = !pack;
+      yes.onclick = async () => {
+        if (!confirm("Did " + usd(price) + " with the code " + code + " really arrive? This gives " + name + " " + pack[1] + " coins.")) return;
+        yes.disabled = no.disabled = true;
+        try {
+          const b = FS.writeBatch(db); // both happen or neither does, so an order can't pay out twice
+          b.update(P(o.by), { coins: FS.increment(pack[1]) });
+          b.delete(d.ref);
+          await b.commit();
+          saveLS("ranton-sales", [...LS("ranton-sales", []), { at: Date.now(), name, usd: price, coins: pack[1], code }].slice(-200));
+          notice(o.by, { type: "coins", amount: pack[1] }).catch(() => {});
+          toast("✅ Gave " + name + " " + pack[1] + " coins");
+          adminConsole("orders");
+        } catch (e) { yes.disabled = no.disabled = false; toast(niceErr(e)); }
+      };
+      no.onclick = () => { if (confirm("Delete this order? They won’t get any coins.")) FS.deleteDoc(d.ref).then(() => row.remove()).catch(e => toast(niceErr(e))); };
+      list.appendChild(row);
+    });
+  } catch (e) { list.innerHTML = '<div class="empty">' + esc(niceErr(e)) + "</div>"; }
+}
+{
+  const o = adminConsole;
+  adminConsole = function () {
+    const r = o.apply(this, arguments);
+    isAdminName() && admTab === "orders" && $("admbody") && ordersTab($("admbody"));
+    return r;
+  };
+}
+
+
+// =====================================================================
+// ⚡ Power-ups: things coins can DO. Each one is saved on the buyer's own
+// profile, and their friends' Ranton reacts to it.
+// =====================================================================
+function isVip(u) { return Number(prof(u).vip) > Date.now(); }
+const DAY = 864e5;
+const later = (k, days) => Math.max(Date.now(), Number(myProf()[k]) || 0) + days * DAY; // buying again adds time
+const timeLeft = t => { const h = Math.ceil((Number(t) - Date.now()) / 36e5); return h > 48 ? Math.ceil(h / 24) + " days left" : h + "h left"; };
+const BLASTS = {
+  fireworks: ["🎆", "Fireworks", () => { fireworks(); setTimeout(confetti, 500); }],
+  rain: ["🌧️", "Emoji storm", () => { emojiRain(["😂", "🔥", "💀", "🎉", "😱"]); setTimeout(() => emojiRain(["🤣", "✨", "👀", "🥳"]), 900); }],
+  quake: ["🫨", "Earthquake", () => { document.body.classList.add("quake"); setTimeout(() => document.body.classList.remove("quake"), 1600); vib([80, 40, 80, 40, 160]); }],
+  flip: ["🙃", "Upside down", () => { document.body.classList.add("upside"); setTimeout(() => document.body.classList.remove("upside"), 5e3); }],
+  ghost: ["👻", "Ghost attack", () => { const g = el("div", "ghosty", "👻"); document.body.appendChild(g); setTimeout(() => g.remove(), 3e3); }]
+};
+const POWERS = [
+  ["shout", "📣", "Shout", 30, "Your message sits at the top of all your friends’ home page for 24 hours."],
+  ["blast", "💥", "Screen blast", 15, "Take over a friend’s screen for a few seconds."],
+  ["vip", "👑", "VIP for 30 days", 200, "A 👑 by your name everywhere, plus 25% off everything in the shop."],
+  ["enter", "🚪", "Big entrance (7 days)", 60, "Your friends see a party when you come online."],
+  ["level", "🚀", "Level boost", 40, "Adds 100 messages to your level right away."],
+  ["petxp", "🧪", "Pet growth potion", 25, "Your pet gets 60 XP at once."]
+];
+const powerPrice = id => priceOf(POWERS.find(p => p[0] === id)[3]);
+function hideBad(t) {
+  const w = [...BADW, ...(Array.isArray(CFG.badwords) ? CFG.badwords : [])].filter(Boolean).map(x => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return String(t).replace(new RegExp("\\b(" + w.join("|") + ")\\b", "gi"), "•••");
+}
+let PAYING = false;
+async function payPower(id, data, msg) {
+  const cost = powerPrice(id);
+  if (PAYING) return false;
+  if (coinsOf(ME.uid) < cost) return toast("You need " + (cost - coinsOf(ME.uid)) + " more 🪙"), false;
+  PAYING = true;
+  try {
+    await FS.updateDoc(meDoc(), { coins: FS.increment(-cost), ...data }); // coins and power-up save together
+    toast(msg);
+    return true;
+  } catch (e) { return toast(niceErr(e)), false; } finally { PAYING = false; }
+}
+function powerModal() {
+  const me = myProf();
+  modal(`<div class="shophead"><h1>⚡ Power-ups</h1><div class="wallet">🪙 ${coinsOf(ME.uid)}</div></div><div class="plist" id="plist"></div>
+    <label class="tog"><input type="checkbox" id="pblast"> 💥 Let friends blast my screen</label><button class="big ghost" id="pback">← Back to the shop</button>`);
+  const on = { vip: isVip(ME.uid) && timeLeft(me.vip), enter: Number(me.enter) > Date.now() && timeLeft(me.enter), shout: shoutOf(ME.uid) && "showing now" };
+  POWERS.forEach(([id, ic, name, , text]) => {
+    const row = el("div", "prow"), cost = powerPrice(id);
+    row.innerHTML = `<span>${ic}</span><div><b></b><small></small></div><button class="send">🪙 ${cost}</button>`;
+    row.querySelector("b").textContent = name + (on[id] ? " · ✅ " + on[id] : "");
+    row.querySelector("small").textContent = text;
+    const b = row.querySelector("button");
+    coinsOf(ME.uid) < cost && b.classList.add("poor");
+    b.onclick = () => usePower(id);
+    $("plist").appendChild(row);
+  });
+  $("pblast").checked = PREF.blasts !== false;
+  $("pblast").onchange = e => { PREF.blasts = e.target.checked; savePref(); };
+  $("pback").onclick = shopModal;
+}
+async function usePower(id) {
+  const cost = powerPrice(id);
+  if (coinsOf(ME.uid) < cost) {
+    modal(`<h1>Not enough coins</h1><p>You need ${cost - coinsOf(ME.uid)} more 🪙 for this.</p><button class="big" id="nbuy">💵 Buy coins</button><button class="big ghost" id="nback">Back</button>`);
+    $("nbuy").onclick = buyCoinsModal; $("nback").onclick = powerModal;
+    return;
+  }
+  if (id === "shout") {
+    modal(`<h1>📣 Shout</h1><p>All your friends see this for 24 hours.</p><input type="text" id="shin" maxlength="100" placeholder="What do you want to say?" autocomplete="off"><div class="err" id="sherr2"></div><button class="big" id="shgo">Shout it for 🪙 ${cost}</button><button class="big ghost" id="shno">Cancel</button>`);
+    $("shno").onclick = powerModal;
+    $("shgo").onclick = async () => {
+      const t = hideBad($("shin").value.trim()).slice(0, 100);
+      if (!t) return void ($("sherr2").textContent = "Type something first.");
+      if (MUTED_UNTIL > Date.now()) return void ($("sherr2").textContent = "You’re muted right now.");
+      await payPower("shout", { shout: { t, at: Date.now() } }, "📣 All your friends can see it!") && powerModal();
+    };
+    return;
+  }
+  if (id === "blast") return blastPick();
+  if (id === "petxp" && !petOf(ME.uid)) return toast("Get a pet first 🐾");
+  modal(`<h1></h1><p></p><button class="big" id="pwgo">Use it for 🪙 ${cost}</button><button class="big ghost" id="pwno">Cancel</button>`);
+  const P0 = POWERS.find(p => p[0] === id);
+  $("mcard").querySelector("h1").textContent = P0[1] + " " + P0[2];
+  $("mcard").querySelector("p").textContent = P0[4];
+  $("pwno").onclick = powerModal;
+  $("pwgo").onclick = async () => {
+    const data = { vip: { vip: later("vip", 30) }, enter: { enter: later("enter", 7) }, level: { msgCount: FS.increment(100) }, petxp: {} }[id];
+    if (!await payPower(id, data, { vip: "👑 You’re a VIP!", enter: "🚪 Your next entrance will be huge!", level: "🚀 Level boosted!", petxp: "🧪 Gulp! +60 XP" }[id])) return;
+    id === "petxp" && petXp(60);
+    confetti(); setTimeout(powerModal, 300);
+  };
+}
+function blastPick(kind) {
+  const fr = Object.keys(ST.friends).filter(u => !ST.blocks.has(u));
+  if (!fr.length) return toast("Add a friend first!");
+  modal(`<h1>${kind ? BLASTS[kind][0] + " Who gets it?" : "💥 Pick a blast"}</h1><p class="hint">🪙 ${powerPrice("blast")} each. ${kind ? "It works best on someone who’s online 🟢" : ""}</p><div class="plist" id="bl"></div><button class="big ghost" id="blx">Back</button>`);
+  $("blx").onclick = () => kind ? blastPick() : powerModal();
+  if (!kind) return Object.entries(BLASTS).forEach(([k, [ic, n]]) => { const b = el("button", "prow", ic + "  " + n); b.onclick = () => blastPick(k); $("bl").appendChild(b); });
+  fr.sort((a, b) => isOnline(b) - isOnline(a)).forEach(u => {
+    const b = el("button", "prow", (isOnline(u) ? "🟢 " : "⚪ ") + who(u).nick);
+    b.onclick = async () => {
+      if (!isOnline(u) && !confirm(who(u).nick + " looks offline and might miss it. Send anyway?")) return;
+      await payPower("blast", { blast: { to: u, k: kind, at: Date.now() } }, "💥 Blasted " + who(u).nick + "!") && closeModal();
+    };
+    $("bl").appendChild(b);
+  });
+}
+function shoutOf(u) {
+  const x = prof(u).shout, age = x ? Date.now() - Number(x.at) : NaN;
+  return x && x.t && age < DAY && age > -6e5 ? hideBad(String(x.t).slice(0, 100)) : null;
+}
+// watch friends for blasts and big entrances
+const WASON = {};
+setInterval(() => {
+  if (!ST.started || document.hidden) return;
+  const seen = LS("ranton-blastseen", {}), quiet = ME.mode === "dnd" || inQuiet() || CALL.status || GC.gid;
+  Object.keys(ST.friends).forEach(u => {
+    if (ST.blocks.has(u) || !ST.profiles[u]) return;
+    const b = prof(u).blast, at = b && Number(b.at);
+    if (b && b.to === ME.uid && Object.hasOwn(BLASTS, b.k) && at > (seen[u] || 0) && Math.abs(Date.now() - at) < 12e4 && PREF.blasts !== false && !quiet) {
+      seen[u] = at; saveLS("ranton-blastseen", seen);
+      BLASTS[b.k][2](); toast(BLASTS[b.k][0] + " " + who(u).nick + " blasted your screen!");
+    }
+    const on = isOnline(u);
+    if (on && WASON[u] === false && Number(prof(u).enter) > Date.now() && !quiet) { confetti(); emojiRain(["👑", "🎉", "✨"]); toast("🚪 " + who(u).nick + " has arrived!"); }
+    WASON[u] = on;
+  });
+}, 1500);
+{
+  const o = friendsPage;
+  friendsPage = function (box) {
+    o.apply(this, arguments);
+    const pg = box && box.querySelector(".fpage");
+    if (!pg || ST.tab === "add") return;
+    const row = pg.querySelector(".funrow");
+    if (row) {
+      const b = el("button", "funcard powc");
+      b.innerHTML = "<span>⚡</span><div><b>Power-ups</b><small>Do cool stuff with coins</small></div>";
+      b.onclick = powerModal;
+      row.prepend(b);
+    }
+    [ME.uid, ...Object.keys(ST.friends)].filter(u => !ST.blocks.has(u) && shoutOf(u)).sort((a, b) => Number(prof(b).shout.at) - Number(prof(a).shout.at)).slice(0, 3).reverse().forEach(u => {
+      const d = el("div", "shoutbar");
+      d.innerHTML = "<span>📣</span><div><b></b><p></p></div>";
+      d.querySelector("b").textContent = who(u).nick;
+      d.querySelector("p").textContent = shoutOf(u);
+      pg.insertBefore(d, pg.children[1] || null);
+    });
+  };
+}
+{
+  const o = shopModal;
+  shopModal = function () {
+    const r = o.apply(this, arguments), t = document.querySelector(".buybar");
+    if (t) {
+      const b = el("button", "buybar powbar");
+      b.innerHTML = "<span>⚡</span><b>Power-ups</b><small>Shouts, screen blasts, VIP</small>";
+      b.onclick = powerModal;
+      t.before(b);
+    }
+    return r;
+  };
+}
+ADM.user.push(["givevip", "👑", "Give VIP (30 days)", async u => (await FS.updateDoc(P(u.uid), { vip: Math.max(Date.now(), Number(prof(u.uid).vip) || 0) + 30 * DAY }), "👑 @" + u.lc + " is a VIP")],
+  ["takevip", "🙅", "Remove VIP", async u => (await FS.updateDoc(P(u.uid), { vip: 0 }), "🙅 @" + u.lc + " isn’t a VIP anymore")],
+  ["clearshout", "🤐", "Remove their shout", async u => (await FS.updateDoc(P(u.uid), { shout: null }), "🤐 Removed @" + u.lc + "’s shout")]);
+document.head.appendChild(el("style", null, `.plist{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+#mcard .reprow p{color:#333}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid #1a1a1a;border-radius:14px;background:#fff;color:#1a1a1a;text-align:left;font:inherit}
+button.prow{cursor:pointer;font-weight:700}.prow span{font-size:26px}.prow div{flex:1;min-width:0}.prow small{display:block;color:#555}.prow .send{white-space:nowrap}.prow .poor{opacity:.55}
+.powbar{background:#ffe9a8;margin-bottom:4px}
+.shoutbar{display:flex;gap:10px;align-items:center;padding:10px 14px;margin:8px 0;border:2px solid #1a1a1a;border-radius:14px;background:#ffd23f;color:#1a1a1a}.shoutbar span{font-size:24px}.shoutbar p{overflow-wrap:anywhere;color:#1a1a1a}
+.quake{animation:quake .12s linear infinite}@keyframes quake{0%,100%{transform:translate(0,0)}25%{transform:translate(-7px,4px)}50%{transform:translate(6px,-5px)}75%{transform:translate(-4px,-3px)}}
+.upside{transform:rotate(180deg);transition:transform .6s}
+.ghosty{position:fixed;left:50%;top:50%;font-size:40px;z-index:90;pointer-events:none;animation:ghosty 3s ease-in forwards}@keyframes ghosty{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}30%{opacity:1}100%{transform:translate(-50%,-50%) scale(14);opacity:0}}
+@media (prefers-reduced-motion:reduce){.quake,.ghosty{animation:none}.upside{transform:none}}`));
 
 (async function () {
   if (Object.values(firebaseConfig).some(_e1338 => !_e1338 || "PASTE_HERE" === _e1338)) $("startBody").innerHTML = "<h1>Almost ready! 🛠️</h1><p>Ranton needs its Firebase settings. Open this file in a text editor and paste them where it says <b>PASTE_HERE</b> at the top of the script.</p>";else {
