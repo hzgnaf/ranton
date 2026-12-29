@@ -3479,7 +3479,7 @@ function coinPop(_e504) {
 function welcomeCoins() {
   const _e505 = prof(ME.uid);
   ST.profiles[ME.uid] && null == _e505.coins && !welcomeCoins.done && (welcomeCoins.done = 1, FS.setDoc(meDoc(), {
-    coins: welcomeAmt(50)
+    coins: 0, ...gain(welcomeAmt(50))
   }, {
     merge: !0
   }).then(() => toast("🪙 You got 50 free coins! Tap 🪙 at the top to visit the Shop.")).catch(() => {}));
@@ -3507,12 +3507,12 @@ function shopModal() {
       if (!dailyReady()) return;
       const _e508 = prof(ME.uid),
         _t175 = _e508.lastDaily === yesterdayKey() ? Math.min(7, (Number(_e508.dailyRun) || 0) + 1) : 1,
-        _n159 = dailyCoins(_t175) * coinMult();
+        _n159 = canGain(dailyCoins(_t175) * coinMult());
       try {
         await FS.setDoc(meDoc(), {
           lastDaily: todayKey(),
           dailyRun: _t175,
-          coins: FS.increment(_n159)
+          ...gain(_n159)
         }, {
           merge: !0
         }), coinPop(_n159 ? "+" + _n159 + " 🪙 daily reward" : "✅ Checked in!"), confetti();
@@ -3558,7 +3558,7 @@ async function equip(_e514, _t176) {
   const _n162 = {
     ...eqOf(ME.uid)
   };
-  _t176 ? _n162[_e514] = _t176 : delete _n162[_e514];
+  _t176 ? _n162[_e514] = _t176 : _n162[_e514] = null;
   try {
     await FS.setDoc(meDoc(), {
       eq: _n162
@@ -3733,8 +3733,8 @@ function checkWin(_e538) {
       wins: FS.increment(1)
     }, {
       merge: !0
-    }).catch(() => {}), _o117 = 10, _a72 = "you won!", ME.uid && !ST.banned && (_o117 = earn(_o117) * coinMult(), _o117 && FS.setDoc(meDoc(), {
-      coins: FS.increment(_o117)
+    }).catch(() => {}), _o117 = 10, _a72 = "you won!", ME.uid && !ST.banned && (_o117 = canGain(earn(_o117) * coinMult()), _o117 && FS.setDoc(meDoc(), {
+      ...gain(_o117)
     }, {
       merge: !0
     }).catch(() => {}), coinPop(_o117 ? "+" + _o117 + " 🪙" + (_a72 ? " " + _a72 : "") : "🏆 " + _a72)));
@@ -3907,7 +3907,7 @@ function checkWin(_e538) {
       const _n177 = todayKey(),
         _o125 = JSON.parse(localStorage.getItem("ranton-coinday") || "{}");
       _o125.d !== _n177 && (_o125.d = _n177, _o125.n = 0), earn(1) && _o125.n < 40 && (_o125.n++, localStorage.setItem("ranton-coinday", JSON.stringify(_o125)), FS.setDoc(meDoc(), {
-        coins: FS.increment(coinMult())
+        ...gain(coinMult())
       }, {
         merge: !0
       }).catch(() => {}));
@@ -3972,6 +3972,19 @@ function earn(n) {
   return m === "normal" ? n : m === "off" ? 0 : n >= 1000 ? 5 : n >= 250 ? 2 : n >= 100 ? 1 : 0;
 }
 function dailyCoins(day) { const m = coinMode(); return m === "normal" ? 15 + 5 * day : m === "off" ? 0 : 1; }
+// The database only lets people earn a few coins a day, and counts them in gd (day) and gn (how many).
+function canGain(n) {
+  if (!ST.profiles[ME.uid]) return 0;
+  const p = prof(ME.uid), cap = { normal: 1000, off: 0 }[coinMode()] ?? 3;
+  const used = Number(p.gd) >= gainDay() ? Number(p.gn) || 0 : 0;
+  return Math.max(0, Math.min(Math.floor(n) || 0, cap - used));
+}
+function gainDay() { return Math.floor(Date.now() / 864e5); }
+function gain(n) {
+  const c = canGain(n), p = prof(ME.uid);
+  if (!c) return {};
+  return Number(p.gd) >= gainDay() ? { coins: FS.increment(c), gd: Number(p.gd), gn: FS.increment(c) } : { coins: FS.increment(c), gd: gainDay(), gn: c };
+}
 function welcomeAmt(n) { return coinMode() === "normal" ? n : 0; }
 let CFGSUB = null,
   NOTSUB = null,
@@ -4050,7 +4063,7 @@ const u_ao = new Set();
         if (u_ao.has(_e580)) return;
         if (u_ao.add(_e580), FS.deleteDoc(FS.doc(db, "notices", ME.uid, "items", _e580)).catch(() => {}), Date.now() - (Number(_n188.at) || 0) > 6048e5) return;
         if ("kick" === _n188.type) return toast("You were signed out by the owner."), void setTimeout(() => goOffline(), 1200);
-        if ("coins" === _n188.type) return void coinPop((_n188.amount > 0 ? "+" : "") + _n188.amount + (_n188.paid ? " 🪙 Thanks for buying!" : " 🪙 from the owner"));
+        if ("coins" === _n188.type) return _n188.paid && saveBuy(_n188), void coinPop((_n188.amount > 0 ? "+" : "") + _n188.amount + (_n188.paid ? " 🪙 Thanks for buying!" : " 🪙 from the owner"));
         const _o130 = "warn" === _n188.type;
         modal(`<div class="notice ${_o130 ? "warn" : ""}"><div class="nicon">${_o130 ? "⚠️" : "📣"}</div><h1>${_o130 ? "Warning from Ranton" : "Message from Ranton"}</h1><p class="ntext"></p><button class="big" onclick="closeModal()">${_o130 ? "I understand" : "OK"}</button></div>`), $("mcard").querySelector(".ntext").textContent = String(_n188.text || "").slice(0, 300);
       }(_e579.id, _e579.data()));
@@ -4443,7 +4456,7 @@ function adminConsole(_e634) {
         _n208 = $("arep");
       _n208.innerHTML = "", _e655.empty && (_n208.innerHTML = '<div class="empty">No reports 🎉</div>'), _e655.forEach(_e656 => {
         const _t221 = _e656.data();
-        if (_t221.reason === ORDER_TAG) return;
+        if (_t221.reason === ORDER_TAG || _t221.reason === REFUND_TAG) return;
         watchProfile(_t221.about), watchProfile(_t221.by);
         const _o138 = el("div", "reprow");
         _o138.innerHTML = '<div class="rtop"><b class="rab"></b><small class="rwhen"></small></div><p class="rreason"></p><p class="rdet"></p><p class="rmsg"></p><div class="ract"><button class="fbtn no rban" style="color:var(--acc2)">🚫 Ban</button><button class="fbtn no rdis">✔ Dismiss</button></div>', _o138.querySelector(".rab").textContent = "About " + (_t221.aboutName || who(_t221.about).nick) + " · from " + who(_t221.by).nick, _o138.querySelector(".rwhen").textContent = _t221.at ? fmtTime(ms(_t221.at)) : "", _o138.querySelector(".rreason").textContent = "Reason: " + (_t221.reason || ""), _o138.querySelector(".rdet").textContent = _t221.details ? "Details: " + _t221.details : "", _o138.querySelector(".rmsg").textContent = _t221.message ? "Message: “" + String(_t221.message).slice(0, 200) + "”" : "", _o138.querySelector(".rban").onclick = () => banUser(_t221.about, _t221.aboutName || who(_t221.about).nick, _t221.reason), _o138.querySelector(".rdis").onclick = () => FS.deleteDoc(FS.doc(db, "reports", _e656.id)).then(() => _o138.remove()).catch(_e657 => toast(niceErr(_e657))), _n208.appendChild(_o138);
@@ -4610,7 +4623,7 @@ function spinModal() {
   }), _e700 && ($("spgo").onclick = async () => {
     $("spgo").disabled = !0;
     const _e703 = Math.floor(Math.random() * _o148),
-      _a96 = earn(PRIZES[_e703]) * coinMult();
+      _a96 = canGain(earn(PRIZES[_e703]) * coinMult());
     try {
       await FS.setDoc(meDoc(), {
         lastSpin: todayKey()
@@ -4625,7 +4638,7 @@ function spinModal() {
       lastSpin: todayKey()
     }, _n222.style.transition = "transform 3.6s cubic-bezier(.15,.85,.2,1)", _n222.style.transform = `rotate(${2160 - 360 * (_e703 + .5) / _o148}deg)`, setTimeout(() => {
       FS.setDoc(meDoc(), {
-        coins: FS.increment(_a96)
+        ...gain(_a96)
       }, {
         merge: !0
       }).catch(() => {}), _a96 && (coinPop("+" + _a96 + " 🪙"), confetti()), $("spres") && ($("spres").textContent = _a96 ? "🎉 You won " + _a96 + (_a96 === 1 ? " coin!" : " coins!") : "😅 No coins this time!"), $("spgo") && ($("spgo").textContent = "See you tomorrow!");
@@ -5098,7 +5111,7 @@ applyFs();
         _n253 = achOf(ME.uid).filter(_e801 => !_t279.has(_e801[0]));
       _n253.length && FS.setDoc(meDoc(), {
         ach: FS.arrayUnion(..._n253.map(_e802 => _e802[0])),
-        coins: FS.increment(earn(20) * _n253.length)
+        ...gain(earn(20) * _n253.length)
       }, {
         merge: !0
       }).then(() => {
@@ -8221,7 +8234,7 @@ function chalBump(_e1279) {
   if (_e1279 !== _t499) return;
   const _a198 = chalState();
   _a198.done || (_a198.n++, _a198.n >= _n444 ? (_a198.done = !0, saveLS("ranton-chal", _a198), FS.setDoc(meDoc(), {
-    coins: FS.increment(earn(30) * coinMult())
+    ...gain(earn(30) * coinMult())
   }, {
     merge: !0
   }).catch(() => {}), coinPop(earn(30) ? "+" + 30 * coinMult() + " 🪙 challenge done!" : "🎯 Challenge done!"), confetti()) : saveLS("ranton-chal", _a198));
@@ -8286,15 +8299,13 @@ function rRepBadge() {
       const _t502 = _e1292.data(),
         _n449 = Math.min(500, Math.max(0, Math.floor(+_t502.amount || 0)));
       try {
-        await FS.deleteDoc(_e1292.ref), _n449 && (await FS.setDoc(meDoc(), {
-          coins: FS.increment(_n449)
-        }, {
-          merge: !0
-        }), coinPop("🎁 +" + _n449 + " 🪙 from " + who(_t502.by).nick), vib([30, 40, 30]));
+        const b = FS.writeBatch(db);
+        b.delete(_e1292.ref), _n449 && b.update(meDoc(), { coins: FS.increment(_n449), lastGift: _e1292.id });
+        await b.commit(), _n449 && (coinPop("🎁 +" + _n449 + " 🪙 from " + who(_t502.by).nick), vib([30, 40, 30]));
       } catch (_e1293) {}
     }), () => {})), !u_Ts && isAdminName() && ST.started && (u_Ts = FS.onSnapshot(FS.collection(db, "reports"), _e1294 => {
       const _t503 = _e1294.size;
-      u_Ms >= 0 && _t503 > u_Ms && (toast(_e1294.docChanges().some(c => c.type === "added" && c.doc.data().reason === ORDER_TAG) ? "💵 New coin order! Open 🛡️ Admin → Coin sales." : "🚩 New report! Open 🛡️ Admin → Reports."), vib(60)), u_Ms = _t503, rRepBadge();
+      u_Ms >= 0 && _t503 > u_Ms && (toast(_e1294.docChanges().some(c => c.type === "added" && c.doc.data().reason === REFUND_TAG) ? "↩️ Someone wants a refund! Open 🛡️ Admin → Coin sales." : _e1294.docChanges().some(c => c.type === "added" && c.doc.data().reason === ORDER_TAG) ? "💵 New coin order! Open 🛡️ Admin → Coin sales." : "🚩 New report! Open 🛡️ Admin → Reports."), vib(60)), u_Ms = _t503, rRepBadge();
     }, () => {})), rRepBadge());
   };
 }
@@ -8379,15 +8390,10 @@ ADM.all.push(["words", "🤬", "Add words to the filter", async _e1295 => {
         if (_n457 > coinsOf(ME.uid)) return $("gfe").textContent = "You don’t have that many coins.";
         $("gfgo").disabled = !0;
         try {
-          await FS.addDoc(giftCol(_e1310), {
-            by: ME.uid,
-            amount: _n457,
-            at: Date.now()
-          }), await FS.setDoc(meDoc(), {
-            coins: FS.increment(-_n457)
-          }, {
-            merge: !0
-          }), closeModal(), toast("🎁 Sent " + _n457 + " coins to " + who(_e1310).nick + "!"), confetti();
+          const b = FS.writeBatch(db), g = FS.doc(giftCol(_e1310));
+          b.set(g, { by: ME.uid, amount: _n457, at: Date.now() });
+          b.update(meDoc(), { coins: FS.increment(-_n457), lastSent: g.id });
+          await b.commit(), closeModal(), toast("🎁 Sent " + _n457 + " coins to " + who(_e1310).nick + "!"), confetti();
         } catch (_e1312) {
           $("gfgo").disabled = !1, $("gfe").textContent = niceErr(_e1312);
         }
@@ -9747,7 +9753,7 @@ try { applyStyle(); } catch (e) {}
 const R_TODAY = () => todayKey();
 const myProf = () => prof(ME.uid);
 const saveMe = (data, okMsg) => FS.setDoc(meDoc(), data, { merge: !0 }).then(() => okMsg && coinPop(okMsg)).catch(e => { console.warn("save", e); });
-const giveCoins = (n, why, extra) => { const c = earn(n) * coinMult(); return saveMe({ coins: FS.increment(c), ...(extra || {}) }, c ? "+" + c + " 🪙 " + why : "🎉 " + why.replace(/^— /, "")); };
+const giveCoins = (n, why, extra) => { const c = canGain(earn(n) * coinMult()); return saveMe({ ...gain(c), ...(extra || {}) }, c ? "+" + c + " 🪙 " + why : "🎉 " + why.replace(/^— /, "")); };
 const hashStr = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const R_LS = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const R_SET = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -10040,7 +10046,7 @@ BADGES.push(
     if (ST.profiles[ME.uid] && p.coins == null && !welcomeCoins.done) {
       welcomeCoins.done = 1;
       const fromInvite = ref && ref !== ME.uname;
-      FS.setDoc(meDoc(), { coins: welcomeAmt(50 + (fromInvite ? WELCOME_GIFT : 0)), ...(fromInvite ? { ref } : {}) }, { merge: !0 })
+      FS.setDoc(meDoc(), { coins: 0, ...gain(welcomeAmt(50 + (fromInvite ? WELCOME_GIFT : 0))), ...(fromInvite ? { ref } : {}) }, { merge: !0 })
         .then(() => { toast(!welcomeAmt(1) ? "👋 Welcome to Ranton! Tap 🪙 at the top to visit the Shop." : fromInvite ? "🎁 Welcome gift: " + (50 + WELCOME_GIFT) + " free coins because @" + ref + " invited you!" : "🪙 You got 50 free coins! Tap 🪙 at the top to visit the Shop."); R_SET("ranton-ref", null); })
         .catch(() => {});
       R_SET("ranton-newbie", Date.now());
@@ -10300,7 +10306,91 @@ setTimeout(function waitStart() { if (!ST.started || !ST.profiles[ME.uid]) retur
 // people pay on the owner's own payment page, then the owner checks the
 // money arrived and approves the order in Admin → Coin sales.
 // =====================================================================
-const ORDER_TAG = "🪙 Coin order";
+const ORDER_TAG = "🪙 Coin order", REFUND_TAG = "↩️ Refund request";
+// remembers what you bought on this device, so asking for a refund is one tap
+function saveBuy(n) {
+  const l = LS("ranton-buys-" + ME.uid, []), pay = String(n.pay || "").slice(0, 80);
+  if (!pay || !(Number(n.cents) > 0) || l.some(x => x.pay === pay)) return;
+  saveLS("ranton-buys-" + ME.uid, [...l, { pay, usd: Number(n.cents) / 100, coins: Number(n.amount), at: Date.now() }].slice(-50));
+}
+function refundModal() {
+  const l = LS("ranton-buys-" + ME.uid, []).slice().reverse();
+  modal(`<h1>↩️ Get a refund</h1><p>You get <b>100% of your money back</b>, and the coins from that pack are taken away. If you already spent them, your next coins go to paying that back.</p>
+    <h3>What you bought</h3><div class="plist" id="rfl"></div><button class="big ghost" id="rfx">It’s not on the list</button><button class="big ghost" id="rfb">← Back</button>`);
+  if (!l.length) $("rfl").appendChild(el("div", "empty", "No coin packs bought on this device."));
+  l.forEach(x => {
+    const row = el("div", "prow");
+    row.innerHTML = '<span>🪙</span><div><b></b><small></small></div><button class="send"></button>';
+    row.querySelector("b").textContent = x.coins + " coins for " + usd(x.usd);
+    row.querySelector("small").textContent = new Date(x.at).toLocaleDateString();
+    const b = row.querySelector("button");
+    b.textContent = x.asked ? "✅ Asked" : "Refund " + usd(x.usd); b.disabled = !!x.asked;
+    b.onclick = () => refundAsk(x);
+    $("rfl").appendChild(row);
+  });
+  $("rfx").onclick = () => refundAsk(null);
+  $("rfb").onclick = buyCoinsModal;
+}
+function refundAsk(x) {
+  modal(`<h1>↩️ ${x ? "Refund " + usd(x.usd) + "?" : "Which pack?"}</h1>${x ? "" : `<h3>Price you paid</h3><div class="chipset" id="rfp"></div><h3>Your code or receipt number</h3><input type="text" id="rfc" maxlength="60" placeholder="Like R-ABCDE, or from your receipt" autocomplete="off">`}
+    <h3>Why? (optional)</h3><input type="text" id="rfw" maxlength="200" placeholder="You don’t have to say" autocomplete="off">
+    <p class="hint">Never type card numbers here.</p><div class="err" id="rfe"></div><button class="big" id="rfgo">Ask for 100% back</button><button class="big ghost" id="rfno">Cancel</button>`);
+  let price = x ? x.usd : 0;
+  x || coinPacks().forEach(([u]) => { const b = el("button", null, usd(u)); b.onclick = () => { price = u; $("rfp").querySelectorAll("button").forEach(z => z.classList.toggle("on", z === b)); }; $("rfp").appendChild(b); });
+  $("rfno").onclick = refundModal;
+  $("rfgo").onclick = async () => {
+    const err = t => { $("rfe").textContent = t; };
+    const pay = x ? x.pay : $("rfc").value.trim().replace(/\|/g, " ");
+    if (!price) return err("Tap the price you paid.");
+    if (!pay) return err("Type your code or receipt number so the owner can find your payment.");
+    if ((pay.match(/\d/g) || []).length >= 12 && /^[\d\s-]+$/.test(pay)) return err("That looks like a card number. Don’t type that here!");
+    if (Date.now() - LS("ranton-lastrefund", 0) < 6e4) return err("You just asked for one. Wait a minute.");
+    $("rfgo").disabled = true;
+    try {
+      await FS.addDoc(FS.collection(db, "reports"), { by: ME.uid, about: ME.uid, aboutName: ME.nick, reason: REFUND_TAG, details: price + "|" + (x ? x.coins : 0) + "|" + pay, message: $("rfw").value.trim().slice(0, 200), at: FS.serverTimestamp() });
+      saveLS("ranton-lastrefund", Date.now());
+      x && saveLS("ranton-buys-" + ME.uid, LS("ranton-buys-" + ME.uid, []).map(b => b.pay === x.pay ? { ...b, asked: 1 } : b));
+      modal(`<h1>✅ Refund asked for</h1><p>The owner of Ranton got it. You’ll see a message here when your ${usd(price)} is sent back. After that, your bank can take a few days to show it.</p><button class="big" onclick="closeModal()">OK</button>`);
+    } catch (e) { $("rfgo").disabled = false; err(niceErr(e)); }
+  };
+}
+async function refundRows(box) {
+  try {
+    const q = await FS.getDocs(FS.query(FS.collection(db, "reports"), FS.where("reason", "==", REFUND_TAG)));
+    box.innerHTML = q.empty ? '<div class="empty">Nobody is asking for a refund.</div>' : "";
+    q.docs.sort((a, b) => ms(a.data().at) - ms(b.data().at)).forEach(d => {
+      const o = d.data(), [a, , c] = String(o.details || "").split("|"), price = Number(a), pay = String(c || "").slice(0, 80);
+      const pack = coinPacks().find(x => x[0] === price), name = String(o.aboutName || "?").slice(0, 20), stripe = /^pi_[A-Za-z0-9]+$/.test(pay);
+      const have = Number(prof(o.by).coins) || 0;
+      watchProfile(o.by);
+      const row = el("div", "reprow");
+      row.innerHTML = '<div class="rtop"><b></b><small></small></div><p class="r1"></p><p class="r2"></p><p class="r3"></p><p class="r4"></p><div class="ract"></div>';
+      row.querySelector("b").textContent = name + (prof(o.by).uname ? " (@" + prof(o.by).uname + ")" : "");
+      row.querySelector("small").textContent = o.at ? fmtTime(ms(o.at)) : "";
+      row.querySelector(".r1").textContent = "Wants " + usd(price || 0) + " back (100%)" + (pack ? " for " + pack[1] + " coins" : "");
+      row.querySelector(".r2").textContent = "Payment: " + (pay || "?");
+      row.querySelector(".r3").textContent = o.message ? "Why: " + String(o.message).slice(0, 200) : "";
+      row.querySelector(".r4").textContent = pack && have < pack[1] ? "⚠️ They already spent some. They have " + have + " coins now." : "";
+      const act = row.querySelector(".ract"), btns = [];
+      const add = (t, cls, fn) => { const b = el("button", "fbtn " + cls, t); b.onclick = fn; act.appendChild(b); btns.push(b); };
+      const finish = async (writes, note, msg) => {
+        btns.forEach(b => b.disabled = true);
+        try {
+          const b = FS.writeBatch(db); writes(b); b.delete(d.ref); await b.commit();
+          notice(o.by, { type: "msg", text: note }).catch(() => {});
+          toast(msg); adminConsole("orders");
+        } catch (e) { btns.forEach(b => b.disabled = false); toast(niceErr(e)); }
+      };
+      const sent = "↩️ Your " + usd(price || 0) + " refund was sent. Your bank can take a few days to show it.";
+      if (stripe) {
+        add("1. Refund it in Stripe", "go", () => window.open("https://dashboard.stripe.com/payments/" + pay, "_blank", "noopener"));
+        add("2. ✅ I refunded it", "go", () => confirm("Did you press Refund in Stripe for the full " + usd(price) + "? The coin helper takes the coins back by itself.") && finish(() => {}, sent, "✅ Refund finished"));
+      } else if (pack) add("✅ I sent it back, take coins", "go", () => confirm("Check that this payment is real, and that you already sent back the full " + usd(price) + ". This takes " + pack[1] + " coins from " + name + ".") && finish(b => b.update(P(o.by), { coins: FS.increment(-pack[1]) }), sent, "✅ Refunded and took " + pack[1] + " coins"));
+      add("✖ Say no", "no", () => { const why = prompt("Tell them why (they will see this):", ""); why !== null && finish(() => {}, "Your refund request was turned down." + (why ? " Reason: " + why.slice(0, 150) : ""), "Told " + name); });
+      box.appendChild(row);
+    });
+  } catch (e) { box.innerHTML = '<div class="empty">' + esc(niceErr(e)) + "</div>"; }
+}
 const DEF_PACKS = [[5, 100], [10, 220], [20, 480], [50, 1300]];
 function coinPacks() {
   const l = (Array.isArray(CFG.packs) ? CFG.packs : []).map(x => [Number(x && x.usd), Number(x && x.coins)]).filter(([u, c]) => u > 0 && c > 0);
@@ -10328,7 +10418,7 @@ function payUrlFor(amount) {
 function buyCoinsModal() {
   modal(`<div class="shophead"><h1>💵 Buy coins</h1><div class="wallet">🪙 ${coinsOf(ME.uid)}</div></div>
     <p class="hint">${buyOpen() ? "This costs <b>real money</b>. Ask a parent or guardian first." : "Buying coins isn’t open yet. Check back soon!"}</p>
-    <div class="packs" id="packs"></div><button class="big ghost" id="bkshop">← Back to the shop</button>`);
+    <div class="packs" id="packs"></div><button class="big ghost" id="bkref">↩️ Get a refund</button><button class="big ghost" id="bkshop">← Back to the shop</button>`);
   coinPacks().forEach(([u, c], i) => {
     const b = el("button", "pack");
     b.innerHTML = "<span>🪙</span><b></b><em></em>";
@@ -10338,7 +10428,7 @@ function buyCoinsModal() {
     b.onclick = () => buyConfirm(u, c);
     $("packs").appendChild(b);
   });
-  $("bkshop").onclick = shopModal;
+  $("bkshop").onclick = shopModal; $("bkref").onclick = refundModal;
 }
 function buyConfirm(u, c) {
   modal(`<h1>🪙 ${c.toLocaleString()} coins for ${usd(u)}</h1><p>This is <b>real money</b>. ${autoLink(u) ? "You pay on Stripe’s website, and your coins show up by themselves right after." : "You pay on another website, then the owner of Ranton checks it and adds your coins. That can take a while."}</p>
@@ -10382,6 +10472,10 @@ function buyPay(u, c, code) {
       b.innerHTML = `<span>💵</span><b>Buy coins</b><small>${buyOpen() ? coinPacks()[0][1] + " for " + usd(coinPacks()[0][0]) : "Coming soon"}</small>`;
       b.onclick = buyCoinsModal;
       t.parentNode.insertBefore(b, t);
+      const f = el("button", "buybar refbar");
+      f.innerHTML = "<span>↩️</span><b>Refunds</b><small>100% money back</small>";
+      f.onclick = refundModal;
+      t.parentNode.insertBefore(f, t);
     }
     return r;
   };
@@ -10467,11 +10561,12 @@ ADM.all.push(
 async function ordersTab(box) {
   box.innerHTML = `<p class="hint">Store: <b>${buyOpen() ? "🟢 open" : payLink() || hasAuto() ? "🔴 closed" : "🔴 closed until you add a payment link"}</b> · Coins: <b>${{ hard: "💎 nearly impossible", normal: "🙂 easy", off: "⛔ off" }[coinMode()]}</b></p>
     <p class="hint">🤖 Automatic: <b>${coinPacks().filter(x => autoLink(x[0])).map(x => usd(x[0])).join(", ") || "off"}</b>. Those sales show up in Stripe, not here.</p><p class="hint">An order does <b>not</b> mean they paid. Look for the money and the code in your payment app first, then approve.</p>
-    <div class="admgrid" id="osets"></div><h3>Waiting orders</h3><div id="olist"><div class="empty">Loading…</div></div><h3>Approved on this device</h3><div id="osold"></div>`;
+    <div class="admgrid" id="osets"></div><h3>Refund requests</h3><div id="orefs"><div class="empty">Loading…</div></div><h3>Waiting orders</h3><div id="olist"><div class="empty">Loading…</div></div><h3>Approved on this device</h3><div id="osold"></div>`;
   ["autolinks", "paylink", "packs", buyOpen() ? "buyoff" : "buyon"].forEach(id => $("osets").appendChild(admButton(ADM.all.find(x => x[0] === id), !1)));
   const sales = LS("ranton-sales", []);
   $("osold").innerHTML = sales.length ? "" : '<div class="empty">None yet.</div>';
   sales.slice(-15).reverse().forEach(x => $("osold").appendChild(el("p", "hint", new Date(x.at).toLocaleDateString() + " · " + x.name + " · " + usd(x.usd) + " · " + x.coins + " coins · " + x.code)));
+  refundRows($("orefs"));
   const list = $("olist");
   try {
     const q = await FS.getDocs(FS.query(FS.collection(db, "reports"), FS.where("reason", "==", ORDER_TAG)));
@@ -10498,7 +10593,7 @@ async function ordersTab(box) {
           b.delete(d.ref);
           await b.commit();
           saveLS("ranton-sales", [...LS("ranton-sales", []), { at: Date.now(), name, usd: price, coins: pack[1], code }].slice(-200));
-          notice(o.by, { type: "coins", amount: pack[1] }).catch(() => {});
+          notice(o.by, { type: "coins", amount: pack[1], paid: true, cents: Math.round(price * 100), pay: code }).catch(() => {});
           toast("✅ Gave " + name + " " + pack[1] + " coins");
           adminConsole("orders");
         } catch (e) { yes.disabled = no.disabled = false; toast(niceErr(e)); }
@@ -10687,7 +10782,7 @@ document.head.appendChild(el("style", null, `.plist{display:flex;flex-direction:
 #mcard .reprow p{color:#333}
 .prow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid #1a1a1a;border-radius:14px;background:#fff;color:#1a1a1a;text-align:left;font:inherit}
 button.prow{cursor:pointer;font-weight:700}.prow span{font-size:26px}.prow div{flex:1;min-width:0}.prow small{display:block;color:#555}.prow .send{white-space:nowrap}.prow .poor{opacity:.55}
-.powbar{background:#ffe9a8;margin-bottom:4px}
+.powbar{background:#ffe9a8}.buybar{margin:4px 0}.refbar{background:#fff;margin-bottom:12px}
 .shoutbar{display:flex;gap:10px;align-items:center;padding:10px 14px;margin:8px 0;border:2px solid #1a1a1a;border-radius:14px;background:#ffd23f;color:#1a1a1a}.shoutbar span{font-size:24px}.shoutbar p{overflow-wrap:anywhere;color:#1a1a1a}
 .quake{animation:quake .12s linear infinite}@keyframes quake{0%,100%{transform:translate(0,0)}25%{transform:translate(-7px,4px)}50%{transform:translate(6px,-5px)}75%{transform:translate(-4px,-3px)}}
 .upside{transform:rotate(180deg);transition:transform .6s}
