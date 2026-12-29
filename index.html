@@ -143,6 +143,118 @@ body.x-jumbo .msg.emoonly .body{font-size:44px!important;line-height:1.15;backgr
 }
 .cvrow input[type=number]{padding:10px 12px!important;font-size:18px!important;font-weight:800;min-height:44px;border:2.5px solid #1a1a1a;border-radius:12px;box-sizing:border-box;width:auto}
 #tmSet input[type=number]{padding:8px!important;font-size:16px;min-height:40px}
+
+/* ===== Ranton-only: pets, quests, streaks, invites, tour, sign-up ===== */
+/* home cards */
+.rhome{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.rcard{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2.5px solid #1a1a1a;border-radius:16px;background:#fff;color:#1a1a1a;box-shadow:3px 3px 0 #1a1a1a;cursor:pointer;text-align:left;font:inherit;min-width:0;transition:transform .1s}
+.rcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #1a1a1a}
+.rcard div{min-width:0}
+.rcard b{display:block;font-family:Fredoka,Poppins,sans-serif;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard small{display:block;font-size:12px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .rci{font-size:28px;flex:none}
+.rcard.r-pet{background:#fde68a}.rcard.r-quest{background:#bae6fd}.rcard.r-streak{background:#fecaca}.rcard.r-inv{background:#d9f99d}
+.rcard.alert{animation:rpulse 1.6s ease-in-out infinite}
+.rcard.alert small{color:#b91c1c;font-weight:800}
+@keyframes rpulse{50%{box-shadow:3px 3px 0 #1a1a1a,0 0 0 5px #ffd23f88}}
+body:not(.pop) .rcard{border-color:#0000;box-shadow:none}
+@media (max-width:760px){.rhome{grid-template-columns:1fr 1fr}}
+/* pets */
+.petbox{position:relative;display:inline-flex;align-items:center;justify-content:center;font-size:calc(var(--ps) * .78);width:var(--ps);height:var(--ps);line-height:1;flex:none}
+.petbox.st-egg{animation:pwig 2.4s ease-in-out infinite}
+.petbox.st-baby{font-size:calc(var(--ps) * .6)}
+.petbox.st-kid{font-size:calc(var(--ps) * .7)}
+.petbox.st-star,.petbox.st-legend{filter:drop-shadow(0 0 6px #ffd23f)}
+.petbox .phat{position:absolute;top:-18%;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:calc(var(--ps) * .38);font-style:normal}
+.petbox .pspark{position:absolute;right:-8%;top:0;font-size:calc(var(--ps) * .3);font-style:normal;animation:pspark 1.8s ease-in-out infinite}
+@keyframes pwig{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-9deg)}85%{transform:rotate(9deg)}}
+@keyframes pspark{50%{opacity:.3;transform:scale(.7)}}
+.pethero{position:relative;display:flex;justify-content:center;padding:16px 0 4px;cursor:pointer;user-select:none}
+.pethero .petbox{animation:pbob 2.6s ease-in-out infinite}
+.pethero .petbox.st-egg{animation:pwig 2.4s ease-in-out infinite}
+.pethero.wob .petbox{animation:pjump .35s}
+@keyframes pbob{50%{transform:translateY(-6px)}}
+@keyframes pjump{40%{transform:translateY(-16px) scale(1.06)}}
+.pheart{position:absolute;bottom:40%;font-size:26px;font-style:normal;pointer-events:none;animation:xheart .9s ease-out forwards}
+.petsay{margin:4px auto 0;max-width:280px;text-align:center;background:#fff;color:#1a1a1a;border:2.5px solid #1a1a1a;border-radius:14px;padding:7px 12px;font-weight:800;font-size:14px;position:relative}
+.petsay::before{content:"";position:absolute;top:-9px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#1a1a1a}
+.petbar{display:flex;align-items:center;gap:10px;margin:7px 0;font-weight:800;font-size:13px}
+.petbar span{width:84px;flex:none}
+.petbar div{flex:1;height:12px;border-radius:8px;background:#0001;border:2px solid #1a1a1a;overflow:hidden}
+.petbar i{display:block;height:100%;background:#a78bfa;border-radius:6px}
+.petbar i.f{background:#fb923c}.petbar i.j{background:#f472b6}
+.petacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px}
+.petacts button:disabled{opacity:.5;cursor:default}
+.petpick,.pethats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.pethats{grid-template-columns:repeat(6,1fr)}
+.petpick button,.pethats button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:2.5px solid #1a1a1a;border-radius:14px;background:#fff;color:#1a1a1a;cursor:pointer;font:inherit}
+.petpick button span{font-size:34px}.pethats button span{font-size:22px}
+.petpick small,.pethats small{font-size:11px;font-weight:800}
+.petpick button.on,.pethats button.on{background:#ffd23f;box-shadow:2px 2px 0 #1a1a1a}
+.pethats button:disabled{opacity:.4;cursor:default}
+.petplay{position:relative;height:240px;background:#dcfce7;border:2.5px solid #1a1a1a;border-radius:16px;overflow:hidden;margin:8px 0}
+.pball{position:absolute;font-size:38px;background:none;border:0;padding:0;cursor:pointer;transition:left .25s,top .25s;touch-action:manipulation}
+.ppet{position:absolute;bottom:6px;left:50%;transform:translateX(-50%)}
+.upet{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0;padding:8px 12px;border:2.5px solid #1a1a1a;border-radius:14px;background:#fde68a;color:#1a1a1a;cursor:pointer;text-align:left;font:inherit}
+.upet b{display:block}.upet small{font-size:12px;color:#555}
+/* quests & streaks */
+.qrow{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:8px 0;border:2.5px solid #1a1a1a;border-radius:14px;background:#fff;color:#1a1a1a}
+.qrow .qi{font-size:26px;flex:none}
+.qrow .qt{flex:1;min-width:0}
+.qrow .qt b{display:block;font-size:14px}
+.qrow .qt small{font-size:12px;color:#555;font-weight:700}
+.qbar{height:8px;border-radius:6px;background:#0001;margin:5px 0 2px;overflow:hidden}
+.qbar i{display:block;height:100%;background:#22c55e;border-radius:6px}
+.qrow.done{background:#fef9c3}.qrow.got{opacity:.6}.qrow.risk{background:#fee2e2}
+.qrow .fbtn{flex:none}
+.qall{text-align:center;font-weight:900;padding:10px;background:#dcfce7;border-radius:12px;border:2.5px solid #1a1a1a;margin:8px 0}
+/* invites */
+.invperks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.invperks div{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border:2.5px solid #1a1a1a;border-radius:14px;background:#f0fdf4;color:#1a1a1a}
+.invperks span{font-size:26px}.invperks b{font-size:17px}.invperks small{font-size:11px;color:#555;font-weight:700;text-align:center}
+.invlink{display:flex;gap:8px;margin:8px 0}
+.invlink input{flex:1;min-width:0;font-size:13px}
+/* what's new */
+.wnlist>div{display:flex;gap:12px;align-items:flex-start;padding:8px 0}
+.wnlist span{font-size:30px;flex:none}
+.wnlist p{margin:0}.wnlist b{display:block}
+/* tour */
+.tourhole{position:fixed;z-index:9000;border-radius:14px;box-shadow:0 0 0 9999px #0008;outline:3px solid #ffd23f;pointer-events:none;transition:all .25s}
+.tourhole.full{inset:0;border-radius:0;outline:0;box-shadow:inset 0 0 0 9999px #0008}
+.tourtip{position:fixed;z-index:9001;width:300px;max-width:calc(100vw - 20px);background:#fff;color:#1a1a1a;border:3px solid #1a1a1a;border-radius:18px;box-shadow:4px 4px 0 #1a1a1a;padding:14px 16px;animation:tpop .25s}
+@keyframes tpop{from{opacity:0;transform:translateY(8px)}}
+.tourtip .tstep{font-size:11px;font-weight:900;color:#888}
+.tourtip b{display:block;font-family:Fredoka,Poppins,sans-serif;font-size:19px;margin:2px 0 4px}
+.tourtip p{margin:0 0 12px;font-size:14px;line-height:1.4}
+.tourtip .tbtns{display:flex;gap:8px;justify-content:flex-end}
+/* nicer sign-up */
+#start.niceauth.show{display:flex;align-items:center;justify-content:center;gap:40px;overflow-y:auto}
+#start .ahero{display:none}
+#start.niceauth .ahero{display:block;position:relative;max-width:380px;color:#1a1a1a}
+.ahero h2{font-family:Fredoka,Poppins,sans-serif;font-size:56px;margin:0;line-height:1;letter-spacing:-1px}
+.ahero .atag{font-size:20px;font-weight:800;margin:6px 0 18px;opacity:.8}
+.ahero ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.ahero li{display:flex;align-items:center;gap:12px;font-weight:800;font-size:16px;background:#fff;border:2.5px solid #1a1a1a;border-radius:14px;padding:9px 14px;box-shadow:3px 3px 0 #1a1a1a}
+.ahero li span{font-size:22px}
+.ahero .afree{margin-top:16px;font-weight:900;opacity:.7}
+.afloat{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.afloat i{position:absolute;font-style:normal;font-size:30px;opacity:.35;left:calc(var(--i) * 8.3%);top:110%;animation:afl 14s linear infinite;animation-delay:calc(var(--i) * -1.2s)}
+@keyframes afl{to{top:-10%;transform:rotate(30deg)}}
+body:not(.pop) .ahero{color:#fff}
+body:not(.pop) .ahero li{background:#ffffff14;border-color:#ffffff30;box-shadow:none;color:#fff}
+.ainv{background:#d9f99d;border:2.5px solid #1a1a1a;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:12px;color:#1a1a1a}
+#startBody label,#startBody .keep{color:inherit!important;opacity:.85}
+@media (max-width:860px){
+  #start.niceauth.show{flex-direction:column;justify-content:flex-start;gap:14px;padding-top:20px}
+  #start.niceauth .ahero{max-width:420px;width:100%;text-align:center}
+  .ahero h2{font-size:38px}.ahero .atag{font-size:16px;margin-bottom:8px}
+  .ahero ul{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px}
+  .ahero li{font-size:12px;padding:5px 9px;gap:6px;box-shadow:2px 2px 0 #1a1a1a}
+  .ahero li span{font-size:15px}
+  .ahero .afree{display:none}
+}
+.rcard{padding:9px 10px;gap:8px}
+body.pop #mcard > p:not(.hint){color:#1a1a1a}
 </style>
 
 </head>
@@ -9573,6 +9685,562 @@ try { applyStyle(); } catch (e) {}
     c && !c.dataset.x && (c.dataset.x = 1, c.textContent = (parseInt(c.textContent) + 3) + " commands");
     return r;
   };
+}
+
+// =====================================================================
+// Ranton-only features: 🐾 pets, 📜 daily quests, 🔥 streak rewards,
+// 💌 invite rewards, 🧭 welcome tour and a nicer sign-up page.
+// Everything is saved on your own profile (pet, qst, stk, ref, refs, tour).
+// =====================================================================
+
+const R_TODAY = () => todayKey();
+const myProf = () => prof(ME.uid);
+const saveMe = (data, okMsg) => FS.setDoc(meDoc(), data, { merge: !0 }).then(() => okMsg && coinPop(okMsg)).catch(e => { console.warn("save", e); });
+const giveCoins = (n, why, extra) => saveMe({ coins: FS.increment(n * coinMult()), ...(extra || {}) }, "+" + n * coinMult() + " 🪙 " + why);
+const hashStr = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const R_LS = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const R_SET = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+// ---------------------------------------------------------------- 🐾 PETS
+const PET_KINDS = { cat: ["🐱", "Kitty"], dog: ["🐶", "Puppy"], bunny: ["🐰", "Bunny"], fox: ["🦊", "Fox"], dragon: ["🐲", "Dragon"], penguin: ["🐧", "Penguin"], panda: ["🐼", "Panda"], unicorn: ["🦄", "Unicorn"] };
+const PET_HATS = [[0, "", "No hat"], [3, "🎀", "Bow"], [5, "🧢", "Cap"], [8, "🎩", "Top hat"], [12, "🌸", "Flower"], [15, "👑", "Crown"]];
+const HATCH_XP = 15;
+const petOf = uid => { const p = prof(uid).pet; return p && PET_KINDS[p.k] ? p : null; };
+const petLevel = xp => Math.floor(Math.sqrt(Math.max(0, xp || 0) / 12)) + 1;
+const petNextXp = lv => 12 * lv * lv;
+const petHatched = p => p && (p.xp || 0) >= HATCH_XP;
+const petStage = p => { const lv = petLevel(p.xp); return !petHatched(p) ? "egg" : lv < 3 ? "baby" : lv < 6 ? "kid" : lv < 10 ? "big" : lv < 15 ? "star" : "legend"; };
+const STAGE_NAME = { egg: "Egg", baby: "Baby", kid: "Kid", big: "Grown up", star: "Superstar", legend: "Legend" };
+const hrsSince = t => t ? (Date.now() - t) / 36e5 : 99;
+const petFood = p => Math.max(0, Math.min(100, Math.round(100 - hrsSince(p.fed) * 4)));
+const petJoy = p => Math.max(0, Math.min(100, Math.round(100 - hrsSince(p.play) * 5)));
+function petSay(p, mine) {
+  if (!petHatched(p)) return mine ? "🥚 *wiggle wiggle* (" + (HATCH_XP - (p.xp || 0)) + " XP until I hatch!)" : "🥚 *wiggle*";
+  const f = petFood(p), j = petJoy(p);
+  if (f < 25) return mine ? "😋 I’m soooo hungry…" : "😋 I’m a little hungry!";
+  if (j < 25) return mine ? "🥺 Play with me pleeease!" : "🥺 I want to play!";
+  const L = ["😊 I love chatting with you!", "✨ Today is a great day!", "🎵 La la la~", "💖 You’re my best friend!", "😴 *yawn*… just resting", "🤩 Did you see my hat?", "🍪 Cookies are my favorite"];
+  return pick(L);
+}
+function petHTML(p, size) {
+  const k = PET_KINDS[p.k], st = petStage(p);
+  const hat = st !== "egg" && p.hat ? `<i class="phat">${escX(p.hat)}</i>` : "";
+  return `<span class="petbox st-${st}" style="--ps:${size || 64}px">${st === "egg" ? "🥚" : k[0]}${hat}${st === "star" || st === "legend" ? '<i class="pspark">✨</i>' : ""}</span>`;
+}
+let PET_PENDING = 0, PET_FLUSH = null;
+function petXp(n, why) {
+  const p = petOf(ME.uid);
+  if (!p) return;
+  if (why === "msg") {
+    const d = R_LS("ranton-petmsg", {});
+    if (d.day !== R_TODAY()) { d.day = R_TODAY(); d.n = 0; }
+    if (d.n >= 40) return;
+    d.n++; R_SET("ranton-petmsg", d);
+  }
+  const before = p.xp || 0;
+  PET_PENDING += n;
+  p.xp = before + n; // show right away
+  if (before < HATCH_XP && p.xp >= HATCH_XP) setTimeout(() => hatchShow(p), 400);
+  else if (petLevel(before) < petLevel(p.xp)) setTimeout(() => toast("🎉 " + p.n + " grew to level " + petLevel(p.xp) + "!"), 300);
+  clearTimeout(PET_FLUSH);
+  PET_FLUSH = setTimeout(flushPet, why === "msg" ? 15e3 : 800);
+}
+function flushPet() {
+  if (!PET_PENDING) return;
+  const n = PET_PENDING; PET_PENDING = 0;
+  saveMe({ pet: { xp: FS.increment(n) } });
+}
+addEventListener("pagehide", flushPet);
+function hatchShow(p) {
+  try { confetti(); } catch (e) {}
+  modal(`<div class="pethero">${petHTML({ ...p, xp: HATCH_XP }, 120)}</div><h1 style="text-align:center">🐣 Your egg hatched!</h1><p style="text-align:center">Say hi to <b id="hn"></b> the ${PET_KINDS[p.k][1]}!</p><button class="big" onclick="closeModal()">Yay! 🎉</button>`);
+  $("hn").textContent = p.n;
+}
+function petAdoptModal() {
+  modal(`<h1>🥚 Choose your pet</h1><p class="hint">Your pet hatches and grows when you chat, play games and finish quests. Friends can visit it!</p><div class="petpick" id="ppk"></div><h3>Name</h3><input type="text" id="ppn" maxlength="14" placeholder="e.g. Mochi"><button class="big" id="ppgo">Get my egg</button><button class="big ghost" onclick="closeModal()">Later</button>`);
+  let kind = "cat";
+  Object.entries(PET_KINDS).forEach(([k, [e, n]]) => {
+    const b = el("button", k === kind ? "on" : "");
+    b.innerHTML = `<span>${e}</span><small>${n}</small>`;
+    b.onclick = () => { kind = k; $("ppk").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+    $("ppk").appendChild(b);
+  });
+  $("ppgo").onclick = async () => {
+    const n = ($("ppn").value || "").trim().replace(/\s+/g, " ").slice(0, 14) || PET_KINDS[kind][1];
+    if (typeof hasBad === "function" && hasBad(n)) return toast("Pick a nicer name 🙂");
+    $("ppgo").disabled = true;
+    const now = Date.now();
+    try {
+      await FS.setDoc(meDoc(), { pet: { k: kind, n, xp: 0, fed: now - 5 * 36e5, play: now - 5 * 36e5, hat: "", born: now } }, { merge: !0 });
+      closeModal(); toast("🥚 You got an egg! Chat with friends to hatch it."); petModal();
+    } catch (e) { $("ppgo").disabled = false; toast(niceErr(e)); }
+  };
+}
+function petModal() {
+  const p = petOf(ME.uid);
+  if (!p) return petAdoptModal();
+  const lv = petLevel(p.xp), nx = petNextXp(lv), cur = petNextXp(lv - 1), hatched = petHatched(p);
+  const pct = hatched ? Math.round(((p.xp - cur) / (nx - cur)) * 100) : Math.round((p.xp || 0) / HATCH_XP * 100);
+  const feedCd = 3 - hrsSince(p.fed), playCd = 2 - hrsSince(p.play);
+  modal(`<div class="pethero" id="phero">${petHTML(p, 120)}</div>
+    <div class="petsay" id="psay"></div>
+    <h1 style="text-align:center;margin:4px 0" id="pnm"></h1>
+    <p class="hint" style="text-align:center">${hatched ? "Level " + lv + " · " + STAGE_NAME[petStage(p)] : "Egg"} · ${PET_KINDS[p.k][1]}</p>
+    <div class="petbar"><span>⭐ ${hatched ? "XP" : "Hatching"}</span><div><i style="width:${Math.max(3, Math.min(100, pct))}%"></i></div></div>
+    ${hatched ? `<div class="petbar"><span>🍖 Food</span><div><i class="f" style="width:${petFood(p)}%"></i></div></div><div class="petbar"><span>💖 Fun</span><div><i class="j" style="width:${petJoy(p)}%"></i></div></div>` : ""}
+    <div class="petacts">
+      <button class="fbtn go" id="pfeed" ${feedCd > 0 ? "disabled" : ""}>🍖 Feed${feedCd > 0 ? " (" + Math.ceil(feedCd * 60) + "m)" : ""}</button>
+      <button class="fbtn go" id="pplay" ${playCd > 0 ? "disabled" : ""}>🎾 Play${playCd > 0 ? " (" + Math.ceil(playCd * 60) + "m)" : ""}</button>
+      <button class="fbtn no" id="ptreat">🍪 Treat (10 🪙)</button>
+    </div>
+    ${hatched ? '<h3>Hats</h3><div class="pethats" id="phats"></div>' : '<p class="hint" style="text-align:center">💡 Send messages, play arcade games and finish quests to hatch it faster.</p>'}
+    <div class="petacts"><button class="fbtn no" id="pren">✏️ Rename</button><button class="fbtn no" id="pshow">📤 Show it off</button></div>
+    <button class="big ghost" onclick="closeModal()">Close</button>`);
+  $("pnm").textContent = p.n;
+  $("psay").textContent = petSay(p, true);
+  $("phero").onclick = () => { petPop($("phero")); $("psay").textContent = petSay(p, true); };
+  const act = async (field, xp, msg) => {
+    try { await saveMe({ pet: { [field]: Date.now() } }); } catch (e) {}
+    p[field] = Date.now(); petXp(xp); questBump("pet");
+    toast(msg); setTimeout(petModal, 350);
+  };
+  $("pfeed").onclick = () => act("fed", 4, "🍖 " + p.n + " loved that! +4 XP");
+  $("pplay").onclick = () => petPlayGame(p);
+  $("ptreat").onclick = async () => {
+    if (coinsOf(ME.uid) < 10) return toast("You need 10 🪙");
+    try { await saveMe({ coins: FS.increment(-10), pet: { fed: Date.now() } }); p.fed = Date.now(); petXp(15); questBump("pet"); toast("🍪 Yum! +15 XP"); setTimeout(petModal, 350); } catch (e) { toast(niceErr(e)); }
+  };
+  if (hatched) PET_HATS.forEach(([need, h, n]) => {
+    const b = el("button", (p.hat || "") === h ? "on" : "");
+    b.innerHTML = `<span>${h || "🚫"}</span><small>${lv >= need ? n : "Lv " + need}</small>`;
+    b.disabled = lv < need;
+    b.onclick = async () => { await saveMe({ pet: { hat: h } }); p.hat = h; petModal(); };
+    $("phats").appendChild(b);
+  });
+  $("pren").onclick = () => {
+    const n = prompt("New name for your pet:", p.n);
+    if (!n || !n.trim()) return;
+    const v = n.trim().slice(0, 14);
+    if (typeof hasBad === "function" && hasBad(v)) return toast("Pick a nicer name 🙂");
+    saveMe({ pet: { n: v } }).then(() => { p.n = v; petModal(); });
+  };
+  $("pshow").onclick = () => {
+    if (!ST.conv || !canChat(ST.conv)) return toast("Open a chat first, then show it off!");
+    sendText(ST.conv, `🐾 Meet my pet ${p.n} the ${PET_KINDS[p.k][1]} ${hatched ? PET_KINDS[p.k][0] + (p.hat || "") : "🥚"} — ${hatched ? "level " + lv : "still an egg"}! Tap my name to visit them.`);
+    closeModal(); toast("📤 Shared!");
+  };
+}
+function petPop(box) {
+  const h = el("i", "pheart", pick(["💖", "✨", "💕", "⭐"]));
+  h.style.left = 30 + Math.random() * 40 + "%";
+  box.appendChild(h); setTimeout(() => h.remove(), 900);
+  box.classList.remove("wob"); void box.offsetWidth; box.classList.add("wob");
+}
+function petPlayGame(p) {
+  modal(`<h1 style="text-align:center">🎾 Catch the ball!</h1><p class="hint" style="text-align:center">Tap the ball 8 times before it gets away</p><div class="petplay" id="pp"><button class="pball" id="pb">🎾</button><div class="ppet">${petHTML(p, 70)}</div></div><div class="gmsg" id="ppm">0 / 8</div><button class="big ghost" id="ppx">Stop</button>`);
+  let n = 0, left = 12;
+  const b = $("pb"), box = $("pp");
+  const move = () => { b.style.left = rint(5, 80) + "%"; b.style.top = rint(5, 60) + "%"; };
+  move();
+  const tm = setInterval(() => { left--; if (left <= 0) { clearInterval(tm); $("ppm") && ($("ppm").textContent = "⏰ Out of time! Try again later."); } else move(); }, 1000);
+  GAME_STOP = () => clearInterval(tm);
+  b.onpointerdown = async e => {
+    e.preventDefault(); if (left <= 0) return;
+    n++; $("ppm").textContent = n + " / 8"; move(); petPop(box);
+    if (n >= 8) {
+      clearInterval(tm); left = 0;
+      $("ppm").textContent = "🎉 " + p.n + " had so much fun! +6 XP";
+      try { await saveMe({ pet: { play: Date.now() } }); } catch (er) {}
+      p.play = Date.now(); petXp(6); questBump("pet");
+      setTimeout(() => $("ppm") && petModal(), 1200);
+    }
+  };
+  $("ppx").onclick = () => petModal();
+}
+function visitPetModal(uid) {
+  const p = petOf(uid);
+  if (!p) return toast(who(uid).nick + " doesn’t have a pet yet");
+  const hatched = petHatched(p), lv = petLevel(p.xp);
+  modal(`<p class="hint" style="text-align:center">Visiting <b id="vown"></b>’s pet</p><div class="pethero" id="vhero">${petHTML(p, 120)}</div><div class="petsay" id="vsay"></div><h1 style="text-align:center;margin:4px 0" id="vnm"></h1><p class="hint" style="text-align:center">${hatched ? "Level " + lv + " · " + STAGE_NAME[petStage(p)] : "Still an egg"} · ${PET_KINDS[p.k][1]}</p><div class="petacts"><button class="fbtn go" id="vpet">💖 Give pets</button><button class="fbtn no" id="vtell">💌 Tell them</button></div><button class="big ghost" onclick="closeModal()">Close</button>`);
+  $("vown").textContent = who(uid).nick; $("vnm").textContent = p.n; $("vsay").textContent = petSay(p, false);
+  let gave = 0;
+  $("vpet").onclick = () => { petPop($("vhero")); gave++; if (gave === 1) { questBump("visit"); petXp(1); } $("vsay").textContent = pick(["💖 Hehe that tickles!", "🥰 Thank you!", "✨ You’re nice!", "😸 More pets!"]); };
+  $("vhero").onclick = () => $("vpet").click();
+  $("vtell").onclick = () => {
+    if (!ST.friends[uid]) return toast("Add them as a friend first");
+    sendText(dmKey(uid), `💖 I visited ${p.n} and gave them lots of pets!`);
+    toast("💌 Sent!"); closeModal();
+  };
+}
+
+// ---------------------------------------------------------------- 📜 DAILY QUESTS
+const QUESTS = {
+  msg: ["💬", "Send 10 messages", 10, 15], friends: ["👯", "Chat with 2 different friends", 2, 20], react: ["😀", "React to 3 messages", 3, 15],
+  game: ["🕹️", "Play an arcade game", 1, 15], poll: ["📊", "Send a poll or ⚖️ This or that", 1, 20], cmd: ["⌨️", "Use 2 /commands", 2, 15],
+  pet: ["🐾", "Feed or play with your pet", 1, 15], visit: ["🏡", "Visit a friend’s pet", 1, 20], streak: ["🔥", "Message a friend you have a streak with", 1, 20],
+  invite: ["💌", "Share your invite link", 1, 15]
+};
+const QUEST_BONUS = 30;
+function todaysQuests() {
+  const fr = Object.keys(ST.friends);
+  const ids = Object.keys(QUESTS).filter(id =>
+    (id !== "visit" || fr.some(u => petOf(u))) && (id !== "friends" || fr.length >= 2) && (id !== "streak" || fr.some(u => streakOf(dmKey(u)) >= 1)));
+  const day = R_TODAY() + ME.uid;
+  const out = ids.sort((x, y) => hashStr(day + x) - hashStr(day + y)).slice(0, 3);
+  return out;
+}
+const QP = () => { const d = R_LS("ranton-quests", {}); return d.day === R_TODAY() ? d : { day: R_TODAY(), p: {}, f: [] }; };
+const qClaimed = () => { const q = myProf().qst; return q && q.d === R_TODAY() ? q.c || [] : []; };
+function questBump(id, n, extra) {
+  if (!ME.uid || !QUESTS[id]) return;
+  const d = QP();
+  if (id === "friends") { d.f = d.f || []; if (d.f.includes(extra)) return; d.f.push(extra); d.p.friends = d.f.length; }
+  else d.p[id] = (d.p[id] || 0) + (n || 1);
+  R_SET("ranton-quests", d);
+  if (todaysQuests().includes(id) && d.p[id] === QUESTS[id][2] && !qClaimed().includes(id)) setTimeout(() => toast("📜 Quest done: " + QUESTS[id][1] + "! Claim it on the Friends page."), 600);
+  refreshHomeCards();
+}
+async function claimQuest(id) {
+  const c = qClaimed();
+  if (c.includes(id)) return;
+  const all = todaysQuests(), next = [...c, id];
+  const bonus = all.every(q => next.includes(q)) && !next.includes("bonus");
+  const amt = QUESTS[id][3] + (bonus ? QUEST_BONUS : 0);
+  if (bonus) next.push("bonus");
+  await giveCoins(amt, bonus ? "— all quests done! 🎉" : "quest reward", { qst: { d: R_TODAY(), c: next } });
+  petXp(bonus ? 12 : 4);
+  if (bonus) try { confetti(); } catch (e) {}
+}
+function questsModal(tab) {
+  tab = tab || "quests";
+  modal(`<h1>${tab === "quests" ? "📜 Daily quests" : "🔥 Streaks"}</h1><div class="tabs"><button data-t="quests" class="${tab === "quests" ? "on" : ""}">📜 Quests</button><button data-t="streaks" class="${tab === "streaks" ? "on" : ""}">🔥 Streaks</button></div><div id="qbody"></div><button class="big ghost" onclick="closeModal()">Close</button>`);
+  $("mcard").querySelectorAll(".tabs button").forEach(b => b.onclick = () => questsModal(b.dataset.t));
+  const body = $("qbody");
+  if (tab === "quests") {
+    const d = QP(), c = qClaimed(), all = todaysQuests();
+    body.innerHTML = `<p class="hint">New quests every day. Finish all 3 for a <b>+${QUEST_BONUS} 🪙</b> bonus!</p>`;
+    all.forEach(id => {
+      const [ic, name, need, coins] = QUESTS[id], have = Math.min(need, d.p[id] || 0), done = have >= need, got = c.includes(id);
+      const r = el("div", "qrow" + (got ? " got" : done ? " done" : ""));
+      r.innerHTML = `<span class="qi">${ic}</span><div class="qt"><b></b><div class="qbar"><i style="width:${Math.round(have / need * 100)}%"></i></div><small>${have} / ${need}</small></div>`;
+      r.querySelector("b").textContent = name;
+      const b = el("button", "fbtn " + (done && !got ? "go" : "no"), got ? "✅ Got it" : "🪙 " + coins);
+      b.disabled = !done || got;
+      b.onclick = async () => { b.disabled = true; await claimQuest(id); setTimeout(() => questsModal("quests"), 400); };
+      r.appendChild(b);
+      body.appendChild(r);
+    });
+    if (c.includes("bonus")) body.appendChild(el("div", "qall", "🎉 You finished every quest today! Come back tomorrow."));
+    const t = new Date(); t.setHours(24, 0, 0, 0);
+    const h = Math.floor((t - Date.now()) / 36e5), m = Math.floor((t - Date.now()) / 6e4) % 60;
+    body.appendChild(el("p", "hint", "⏳ New quests in " + h + "h " + m + "m"));
+  } else {
+    const list = Object.keys(ST.friends).map(u => ({ u, k: dmKey(u) })).map(o => ({ ...o, n: streakOf(o.k), s: (convData(o.k) || {}).streak || {} })).filter(o => o.n >= 1).sort((a, b) => (a.s.day === R_TODAY()) - (b.s.day === R_TODAY()) || b.n - a.n);
+    body.innerHTML = '<p class="hint">Chat with a friend every day (both of you!) to grow a 🔥 streak. You get coins at 3, 7, 14, 30, 50 and 100 days.</p>';
+    if (!list.length) body.appendChild(el("div", "empty", "No streaks yet. Message a friend today and tomorrow to start one! 🔥"));
+    list.forEach(({ u, k, n, s }) => {
+      const risk = s.day !== R_TODAY();
+      const r = el("div", "qrow" + (risk ? " risk" : ""));
+      r.innerHTML = `${avHTML(u, 36)}<div class="qt"><b></b><small></small></div>`;
+      r.querySelector("b").textContent = who(u).nick + "  🔥 " + n;
+      const next = STREAK_GOALS.find(([d]) => d > n);
+      r.querySelector("small").textContent = risk ? "⏳ Chat today to keep it!" : "✅ Safe for today" + (next ? " · next reward at " + next[0] + " days" : "");
+      const b = el("button", "fbtn " + (risk ? "go" : "no"), "💬 Chat");
+      b.onclick = () => { closeModal(); openConv(k); };
+      r.appendChild(b);
+      body.appendChild(r);
+    });
+  }
+}
+// streak rewards
+const STREAK_GOALS = [[3, 20], [7, 50], [14, 100], [30, 250], [50, 400], [100, 1000]];
+let STREAK_BUSY = false;
+async function checkStreakRewards() {
+  if (STREAK_BUSY || !ME.uid || !ST.profiles[ME.uid]) return;
+  const claimed = myProf().stk || {};
+  for (const u of Object.keys(ST.friends)) {
+    const k = dmKey(u), n = streakOf(k), c = cid(k);
+    const goal = STREAK_GOALS.filter(([d]) => d <= n).pop();
+    if (!goal || (claimed[c] || 0) >= goal[0]) continue;
+    STREAK_BUSY = true;
+    try { await giveCoins(goal[1], "— " + goal[0] + " day 🔥 streak with " + who(u).nick + "!", { stk: { [c]: goal[0] } }); petXp(5); try { confetti(); } catch (e) {} } catch (e) {}
+    STREAK_BUSY = false;
+    return;
+  }
+}
+
+// ---------------------------------------------------------------- 💌 INVITES
+const INVITE_COINS = 150, WELCOME_GIFT = 100, MAX_INVITES = 25;
+(() => { // remember who invited us, even after they close the tab
+  if (PENDING_ADD) R_SET("ranton-ref", { u: String(PENDING_ADD).toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 16), t: Date.now() });
+})();
+const pendingRef = () => { const r = R_LS("ranton-ref", null); return r && r.u && Date.now() - r.t < 7 * 864e5 ? r.u : null; };
+const refsOf = uid => Array.isArray(prof(uid).refs) ? prof(uid).refs.length : 0;
+const uidByUname = un => Object.keys(ST.profiles).find(u => (ST.profiles[u].uname || "") === un);
+BADGES.push(
+  { id: "inv1", e: "💌", n: "Invited a friend to Ranton", t: o => refsOf(uidByUname(o.uname)) >= 1 },
+  { id: "inv3", e: "🌟", n: "Invited 3 friends to Ranton", t: o => refsOf(uidByUname(o.uname)) >= 3 },
+  { id: "inv10", e: "🏰", n: "Ranton builder (10 invites!)", t: o => refsOf(uidByUname(o.uname)) >= 10 }
+);
+{
+  const o = welcomeCoins;
+  welcomeCoins = function () {
+    const p = myProf(), ref = pendingRef();
+    if (ST.profiles[ME.uid] && p.coins == null && !welcomeCoins.done) {
+      welcomeCoins.done = 1;
+      const fromInvite = ref && ref !== ME.uname;
+      FS.setDoc(meDoc(), { coins: 50 + (fromInvite ? WELCOME_GIFT : 0), ...(fromInvite ? { ref } : {}) }, { merge: !0 })
+        .then(() => { toast(fromInvite ? "🎁 Welcome gift: " + (50 + WELCOME_GIFT) + " free coins because @" + ref + " invited you!" : "🪙 You got 50 free coins! Tap 🪙 at the top to visit the Shop."); R_SET("ranton-ref", null); })
+        .catch(() => {});
+      R_SET("ranton-newbie", Date.now());
+      if (!R_LS("ranton-tour", 0)) setTimeout(() => !$("modal").classList.contains("show") ? startTour() : (TOUR_WAIT = true), 3500);
+      return;
+    }
+    return o.apply(this, arguments);
+  };
+}
+let INV_BUSY = false;
+async function checkInviteRewards() {
+  if (INV_BUSY || !ME.uname || !ST.profiles[ME.uid]) return;
+  const mine = Array.isArray(myProf().refs) ? myProf().refs : [];
+  if (mine.length >= MAX_INVITES) return;
+  const u = Object.keys(ST.friends).find(x => prof(x).ref === ME.uname && !mine.includes(x));
+  if (!u) return;
+  INV_BUSY = true;
+  try {
+    await giveCoins(INVITE_COINS, "— " + who(u).nick + " joined from your invite! 🎉", { refs: FS.arrayUnion(u) });
+    petXp(10);
+    try { confetti(); } catch (e) {}
+  } catch (e) {}
+  INV_BUSY = false;
+}
+function inviteModal() {
+  const n = refsOf(ME.uid), link = inviteLink();
+  const next = [1, 3, 10].find(x => x > n);
+  modal(`<h1>💌 Invite friends</h1><p>When a friend joins Ranton with your link:</p>
+    <div class="invperks"><div><span>🪙</span><b>+${INVITE_COINS}</b><small>for you</small></div><div><span>🎁</span><b>+${WELCOME_GIFT}</b><small>extra for them</small></div><div><span>⭐</span><b>Badges</b><small>at 1, 3 & 10</small></div></div>
+    <div class="invlink"><input type="text" readonly id="ilink"><button class="send" id="icopy">Copy</button></div>
+    <button class="big" id="ishare">📤 Share my invite</button>
+    <p class="hint" style="text-align:center">You’ve invited <b>${n}</b> friend${n === 1 ? "" : "s"}${next ? " · " + (next - n) + " more for the next badge" : " · you’re a Ranton builder! 🏰"}</p>
+    <button class="big ghost" onclick="closeModal()">Close</button>`);
+  $("ilink").value = link;
+  $("icopy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(link).then(() => { toast("🔗 Copied!"); questBump("invite"); });
+  $("ishare").onclick = () => {
+    const text = "Come chat with me on Ranton! We both get free coins 🎁";
+    if (navigator.share) navigator.share({ title: "Ranton", text, url: link }).then(() => questBump("invite")).catch(() => {});
+    else navigator.clipboard && navigator.clipboard.writeText(text + " " + link).then(() => { toast("🔗 Invite copied — paste it to a friend!"); questBump("invite"); });
+  };
+}
+
+// ---------------------------------------------------------------- hooks
+{
+  const o = sendMsg;
+  sendMsg = function (k, d) {
+    const r = o.apply(this, arguments);
+    Promise.resolve(r).then(() => {
+      if (!d) return;
+      if (d.text || d.poll || d.img || d.sticker || d.gif) { questBump("msg"); petXp(1, "msg"); }
+      if (d.poll) questBump("poll");
+      if (k && !isGroup(k)) {
+        const u = otherOf(cid(k));
+        u && questBump("friends", 1, u);
+        const s = (convData(k) || {}).streak;
+        if (s && s.n >= 1 && (s.day === R_TODAY() || s.day === yesterdayKey())) questBump("streak");
+      }
+    }).catch(() => {});
+    return r;
+  };
+}
+{
+  const o = toggleReact;
+  toggleReact = function () { const r = o.apply(this, arguments); questBump("react"); return r; };
+}
+{
+  const o = runCommand;
+  runCommand = function (raw) { const r = o.apply(this, arguments); if (/^\/\w/.test(String(raw).trim()) && !/^\/(help|commands)$/i.test(String(raw).trim())) questBump("cmd"); return r; };
+}
+{
+  const o = gameOver;
+  gameOver = function () { questBump("game"); petXp(3); return o.apply(this, arguments); };
+}
+// ---------------------------------------------------------------- home cards (Friends page)
+function homeCards() {
+  const row = el("div", "rhome");
+  const p = petOf(ME.uid);
+  const pc = el("button", "rcard r-pet");
+  if (p) {
+    pc.innerHTML = `${petHTML(p, 44)}<div><b></b><small></small></div>`;
+    pc.querySelector("b").textContent = p.n;
+    const f = petHatched(p) ? Math.min(petFood(p), petJoy(p)) : 100;
+    pc.querySelector("small").textContent = !petHatched(p) ? "🥚 " + Math.max(0, HATCH_XP - (p.xp || 0)) + " XP to hatch" : f < 25 ? "😢 Needs you!" : "Level " + petLevel(p.xp) + " · " + (f < 50 ? "😐 OK" : "😊 Happy");
+    if (petHatched(p) && f < 25) pc.classList.add("alert");
+  } else pc.innerHTML = '<span class="rci">🥚</span><div><b>Get a pet</b><small>Hatch & raise it!</small></div>';
+  pc.onclick = petModal;
+  const d = QP(), c = qClaimed(), all = todaysQuests();
+  const ready = all.filter(id => (d.p[id] || 0) >= QUESTS[id][2] && !c.includes(id)).length;
+  const qc = el("button", "rcard r-quest" + (ready ? " alert" : ""));
+  qc.innerHTML = `<span class="rci">📜</span><div><b>Quests</b><small>${ready ? "🎁 " + ready + " to claim!" : all.filter(id => c.includes(id)).length + " / 3 done"}</small></div>`;
+  qc.onclick = () => questsModal();
+  const risk = Object.keys(ST.friends).filter(u => { const k = dmKey(u), s = (convData(k) || {}).streak || {}; return streakOf(k) >= 2 && s.day !== R_TODAY(); }).length;
+  const sc = el("button", "rcard r-streak" + (risk ? " alert" : ""));
+  const best = Math.max(0, ...Object.keys(ST.friends).map(u => streakOf(dmKey(u))));
+  sc.innerHTML = `<span class="rci">🔥</span><div><b>Streaks</b><small>${risk ? "⏳ " + risk + " need you today" : best ? "Best: " + best + " days" : "Start one today!"}</small></div>`;
+  sc.onclick = () => questsModal("streaks");
+  const ic = el("button", "rcard r-inv");
+  ic.innerHTML = `<span class="rci">💌</span><div><b>Invite</b><small>+${INVITE_COINS} 🪙 each</small></div>`;
+  ic.onclick = inviteModal;
+  row.append(pc, qc, sc, ic);
+  return row;
+}
+function refreshHomeCards() {
+  const old = document.querySelector(".rhome");
+  old && old.replaceWith(homeCards());
+}
+{
+  const o = friendsPage;
+  friendsPage = function (box) {
+    o.apply(this, arguments);
+    const pg = box && box.querySelector(".fpage");
+    if (!pg || ST.tab === "add" || pg.querySelector(".rhome")) return;
+    const after = pg.querySelector(".qotd") || pg.querySelector(".funrow");
+    const row = homeCards();
+    after ? after.after(row) : pg.insertBefore(row, pg.children[1] || null);
+    setTimeout(() => { checkInviteRewards(); checkStreakRewards(); }, 1500);
+  };
+}
+// pet on profile cards
+{
+  const o = userCard;
+  userCard = function (uid) {
+    o.apply(this, arguments);
+    const p = petOf(uid), c = $("mcard"), acts = c && c.querySelector(".uacts");
+    if (!p || !acts || c.querySelector(".upet")) return;
+    const box = el("button", "upet");
+    box.innerHTML = `${petHTML(p, 46)}<div><b></b><small>${petHatched(p) ? "Level " + petLevel(p.xp) + " " + PET_KINDS[p.k][1] : "Pet egg 🥚"} · tap to visit</small></div>`;
+    box.querySelector("b").textContent = "🐾 " + p.n;
+    box.onclick = () => uid === ME.uid ? petModal() : visitPetModal(uid);
+    acts.before(box);
+  };
+}
+// background checks
+setInterval(() => { if (ST.started) { checkInviteRewards(); checkStreakRewards(); } }, 3e4);
+
+// ---------------------------------------------------------------- 🧭 WELCOME TOUR
+let TOUR_WAIT = false;
+const TOUR = [
+  [null, "👋 Welcome to Ranton!", "Here’s a super quick tour so you know where everything is. It takes 30 seconds!"],
+  [".ftabs .addt", "➕ Add friends", "Type a friend’s username here. Or share your invite link — you both get free coins!"],
+  [".rhome .r-pet", "🥚 Your pet", "Pick a pet egg! It hatches and grows when you chat and play."],
+  [".rhome .r-quest", "📜 Daily quests", "Do 3 little quests every day for free coins."],
+  [".rhome .r-streak", "🔥 Streaks", "Chat with a friend every day to grow a streak. Big streaks give big rewards!"],
+  ["#coinBtn", "🪙 Coins & Shop", "Spend your coins on message effects, name colors, badges and more."],
+  [".arcc", "🕹️ Arcade", "12 games and handy tools for when you’re bored."],
+  ["#setBtn", "⚙️ Make it yours", "Themes, colors, sounds and the 🧩 Extras tab live in Settings."],
+  [null, "🎉 You’re all set!", "Have fun on Ranton! Here are 25 coins for finishing the tour."]
+];
+function startTour(step) {
+  step = step || 0;
+  document.querySelectorAll(".tourhole,.tourtip").forEach(x => x.remove());
+  if (step === 0) { try { closeModal(); } catch (e) {} if (ST.conv) openHome(); }
+  if (step >= TOUR.length) return endTour(true);
+  const [sel, title, text] = TOUR[step];
+  const target = sel ? [...document.querySelectorAll(sel)].find(e => e.offsetParent && e.getBoundingClientRect().width) : null;
+  if (sel && !target) return startTour(step + 1);
+  target && target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const hole = el("div", "tourhole" + (target ? "" : " full"));
+  const tip = el("div", "tourtip");
+  tip.innerHTML = `<div class="tstep">${step + 1} / ${TOUR.length}</div><b></b><p></p><div class="tbtns">${step < TOUR.length - 1 ? '<button class="fbtn no" data-a="skip">Skip</button>' : ""}<button class="fbtn go" data-a="next">${step === 0 ? "Let’s go!" : step === TOUR.length - 1 ? "Finish 🎉" : "Next →"}</button></div>`;
+  tip.querySelector("b").textContent = title;
+  tip.querySelector("p").textContent = text;
+  document.body.append(hole, tip);
+  const place = () => {
+    if (!target) { tip.style.left = "50%"; tip.style.top = "50%"; tip.style.transform = "translate(-50%,-50%)"; return; }
+    const r = target.getBoundingClientRect(), pad = 6;
+    Object.assign(hole.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
+    const tw = Math.min(300, innerWidth - 20), th = tip.offsetHeight || 150;
+    let top = r.bottom + 14;
+    if (top + th > innerHeight - 10) top = Math.max(10, r.top - th - 14);
+    tip.style.width = tw + "px";
+    tip.style.left = Math.max(10, Math.min(innerWidth - tw - 10, r.left + r.width / 2 - tw / 2)) + "px";
+    tip.style.top = top + "px";
+  };
+  place(); requestAnimationFrame(place);
+  tip.onclick = e => {
+    const a = e.target.dataset && e.target.dataset.a;
+    if (a === "next") startTour(step + 1);
+    if (a === "skip") endTour(false);
+  };
+}
+function endTour(done) {
+  document.querySelectorAll(".tourhole,.tourtip").forEach(x => x.remove());
+  R_SET("ranton-tour", 1); R_SET("ranton-whatsnew", 2);
+  if (done && !myProf().tour) { giveCoins(25, "for finishing the tour!", { tour: 1 }); try { confetti(); } catch (e) {} }
+}
+addEventListener("resize", () => { const t = document.querySelector(".tourtip"); if (t) { const n = +t.querySelector(".tstep").textContent.split(" ")[0] - 1; startTour(n); } });
+{
+  const o = closeModal;
+  closeModal = function () { const r = o.apply(this, arguments); if (TOUR_WAIT) { TOUR_WAIT = false; setTimeout(startTour, 400); } return r; };
+  window.closeModal = closeModal;
+}
+// "What's new" for people who already use Ranton
+function whatsNew() {
+  if (R_LS("ranton-whatsnew", 0) >= 2 || R_LS("ranton-newbie", 0)) return;
+  if ($("modal").classList.contains("show")) return setTimeout(whatsNew, 4e3);
+  R_SET("ranton-whatsnew", 2);
+  modal(`<h1>✨ New on Ranton</h1><div class="wnlist">
+    <div><span>🐾</span><p><b>Pets</b>Hatch an egg and raise your own pet. Friends can visit it!</p></div>
+    <div><span>📜</span><p><b>Daily quests</b>3 quick quests a day = free coins.</p></div>
+    <div><span>🔥</span><p><b>Streak rewards</b>Coins at 3, 7, 14, 30, 50 and 100 days.</p></div>
+    <div><span>💌</span><p><b>Invite rewards</b>+${INVITE_COINS} 🪙 for every friend who joins with your link.</p></div></div>
+    <button class="big" id="wnpet">🥚 Get my pet</button><button class="big ghost" id="wntour">🧭 Take the tour</button>`);
+  $("wnpet").onclick = () => petModal();
+  $("wntour").onclick = () => { closeModal(); setTimeout(startTour, 200); };
+}
+setTimeout(function waitStart() { if (!ST.started || !ST.profiles[ME.uid]) return setTimeout(waitStart, 1500); setTimeout(whatsNew, 5e3); }, 3e3);
+// replay tour from Settings → Extras
+{
+  const o = extrasBody;
+  extrasBody = function (body) {
+    o.apply(this, arguments);
+    const b = el("button", "fbtn no", "🧭 Replay the welcome tour");
+    b.style.marginLeft = "8px";
+    b.onclick = () => { closeModal(); setTimeout(startTour, 250); };
+    body.appendChild(b);
+  };
+}
+
+// ---------------------------------------------------------------- nicer sign-up page
+{
+  const o = showAuth;
+  showAuth = function (mode) {
+    o.apply(this, arguments);
+    const st = $("start");
+    if (!st) return;
+    st.classList.add("niceauth");
+    if (!st.querySelector(".ahero")) {
+      const h = el("div", "ahero");
+      h.innerHTML = `<div class="afloat" aria-hidden="true">${["💬", "🐱", "🎮", "🔥", "🪙", "🦄", "🎨", "📞", "🐲", "✨", "🎵", "🍕"].map((e, i) => `<i style="--i:${i}">${e}</i>`).join("")}</div>
+        <h2>Ranton</h2><p class="atag">Where your friends hang out.</p>
+        <ul><li><span>💬</span>Chat, call & share with friends</li><li><span>🐾</span>Hatch and raise your own pet</li><li><span>📜</span>Daily quests & 🔥 streaks</li><li><span>🕹️</span>12 games built right in</li><li><span>🎨</span>Themes, effects & badges</li></ul>
+        <p class="afree">100% free · no ads</p>`;
+      st.insertBefore(h, st.firstChild);
+    }
+    const body = $("startBody"), ref = pendingRef();
+    if (body && ref && !body.querySelector(".ainv")) {
+      const b = el("div", "ainv");
+      b.innerHTML = `💌 <b></b> invited you! Join now and get <b>${50 + WELCOME_GIFT} free coins</b> 🎁`;
+      b.querySelector("b").textContent = "@" + ref;
+      body.insertBefore(b, body.firstChild);
+    }
+    if (body && mode === "up" && !body.querySelector(".aup")) {
+      const h1 = body.querySelector("h1");
+      h1 && h1.after(el("p", "hint aup", "It’s free and takes 30 seconds ✨"));
+    }
+  };
+}
+{
+  const o = enterApp;
+  enterApp = function () { const s = $("start"); s && s.classList.remove("niceauth"); return o.apply(this, arguments); };
 }
 
 (async function () {
